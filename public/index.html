@@ -139,7 +139,7 @@ let busy=false;const bubble=m=>{const d=el('div','m '+m.role,m.text);$('#msgs').
 async function talk(text){if(busy||locked||!text)return;busy=true;$('#drawer').classList.add('on');chat.push({role:'user',text});bubble(chat.at(-1));const d=bubble({role:'model',text:'…'});
  try{const a=await ai(chat.slice(-19).map(m=>({role:m.role,parts:[{text:m.text}]})),t=>d.textContent=t);chat.push({role:'model',text:a});save('chat',chat)}catch(e){d.textContent=e.message;chat.pop()}busy=false}
 $('#ex').onclick=()=>{$('#ex').style.display='none';getSelection().removeAllRanges();talk('اشرح لي بالعربية شرحاً واضحاً لطالب طب:\n'+picked)};
-$('#send').onclick=()=>{if(!busy){talk($('#q').value.trim());$('#q').value=''}};$('#q').onkeydown=e=>e.key==='Enter'&&$('#send').click();
+$('#send').onclick=()=>{if(!busy){talk($('#q').value.trim());$('#q').value=''}};$('#q').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('#send').click()}};
 $('#chatBtn').onclick=()=>$('#drawer').classList.add('on');$('#x').onclick=()=>$('#drawer').classList.remove('on');
 $('#clr').onclick=()=>{if(!busy){chat=[];save('chat',chat);$('#msgs').replaceChildren()}};
 
