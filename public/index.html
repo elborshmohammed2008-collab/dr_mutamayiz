@@ -88,7 +88,7 @@ async function render(){const p=await pdf.getPage(pageNo),W=width(),v=p.getViewp
   if(L&&Math.abs(y-L.y)<h/2&&gap>-h/2&&gap<h){L.t+=(gap>h*.15?' ':'')+i.str;L.w=x+w-L.x}else{flush();L={t:i.str,x,y,w,h}}}
  flush();if(lines.length<4)ocr()}
 async function ocr(){const g=gen;if(!canvas)return;$('#ocr').disabled=true;try{status('جارٍ استخراج النص…');
- const r=await fetch('/api/ocr',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({device,image:canvas.toDataURL('image/jpeg',.92).split(',')[1]})});
+ const r=await fetch('/api/ocr',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({device,w:canvas.width,h:canvas.height,image:canvas.toDataURL('image/jpeg',.92).split(',')[1]})});
  const d=await r.json().catch(()=>({}));if(!r.ok||!d.lines)throw Error(d.message||'استخراج النص يعمل بعد النشر على Cloudflare');if(g!==gen)return;
  const W=parseFloat(canvas.style.width),H=parseFloat(canvas.style.height);
  document.querySelectorAll('.ln,.tr').forEach(e=>e.remove());lines=[];translated=false;$('#trBtn').setAttribute('aria-pressed',false);
