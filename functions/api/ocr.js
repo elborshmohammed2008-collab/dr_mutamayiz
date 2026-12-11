@@ -23,7 +23,7 @@ export async function onRequestPost({ request, env }) {
   form.append("scale", "true");
   form.append("OCREngine", "2");
 
-  const upstream = await fetch("https://ocr.space", {
+  const upstream = await fetch("https://" + "api.ocr.space/parse/image", {
     method: "POST",
     headers: { apikey: apiKey },
     body: form,
