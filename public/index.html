@@ -2,7 +2,6 @@
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>المتميزون</title>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <style>
 :root{color-scheme:dark;--bg:#070d19;--card:#0f172a;--line:#1e293b;--cy:#0ea5e9;--te:#14b8a6;--tx:#e2e8f0;--mu:#94a3b8}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.7 Cairo,sans-serif}
@@ -74,7 +73,7 @@ const ask=(t,json)=>ai([{role:'user',parts:[{text:t}]}],null,json);
 
 /* العارض */
 function newPage(w,h){gen++;lines=[];translated=false;$('#trBtn').setAttribute('aria-pressed',false);hideTip();$('#ex').style.display='none';
- canvas=el('canvas');const d=devicePixelRatio||1;canvas.width=w*d;canvas.height=h*d;canvas.style.cssText=`width:${w}px;height:${h}px;display:block`;
+ canvas=el('canvas');const d=Math.max(2,devicePixelRatio||1);canvas.width=w*d;canvas.height=h*d;canvas.style.cssText=`width:${w}px;height:${h}px;display:block`;
  const c=canvas.getContext('2d');c.scale(d,d);c.fillStyle='#fff';c.fillRect(0,0,w,h);$('#page').replaceChildren(canvas);return c}
 const width=()=>Math.min($('main').clientWidth-20,860);
 function addLine(text,x,y,w,h){if(!text.trim())return;const s=el('span','ln');s.style.cssText=`left:${x}px;top:${y}px;font-size:${h}px`;
@@ -88,9 +87,13 @@ async function render(){const p=await pdf.getPage(pageNo),W=width(),v=p.getViewp
  for(const i of tc.items){if(!i.str.trim())continue;const m=pdfjsLib.Util.transform(v.transform,i.transform),h=Math.hypot(m[2],m[3]),x=m[4],y=m[5]-h*.85,w=i.width*v.scale,gap=L?x-L.x-L.w:0;
   if(L&&Math.abs(y-L.y)<h/2&&gap>-h/2&&gap<h){L.t+=(gap>h*.15?' ':'')+i.str;L.w=x+w-L.x}else{flush();L={t:i.str,x,y,w,h}}}
  flush();if(lines.length<4)ocr()}
-async function ocr(){const g=gen;try{status('جارٍ التعرف على النص…');const{data}=await Tesseract.recognize(canvas,'eng');if(g!==gen)return;const k=parseFloat(canvas.style.width)/canvas.width;
- document.querySelectorAll('.ln,.tr').forEach(e=>e.remove());lines=[];
- for(const l of data.lines){const b=l.bbox;addLine(l.text.trim(),b.x0*k,b.y0*k,(b.x1-b.x0)*k,(b.y1-b.y0)*k*.9)}status('اكتمل OCR')}catch{status('تعذر تشغيل OCR، تحقق من الإنترنت')}}
+async function ocr(){const g=gen;if(!canvas)return;$('#ocr').disabled=true;try{status('جارٍ استخراج النص…');
+ const r=await fetch('/api/ocr',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({device,image:canvas.toDataURL('image/jpeg',.92).split(',')[1]})});
+ const d=await r.json().catch(()=>({}));if(!r.ok||!d.lines)throw Error(d.message||'استخراج النص يعمل بعد النشر على Cloudflare');if(g!==gen)return;
+ const W=parseFloat(canvas.style.width),H=parseFloat(canvas.style.height);
+ document.querySelectorAll('.ln,.tr').forEach(e=>e.remove());lines=[];translated=false;$('#trBtn').setAttribute('aria-pressed',false);
+ for(const{text,box_2d:[y0,x0,y1,x1]}of d.lines)addLine(text,x0*W/1000,y0*H/1000,(x1-x0)*W/1000,(y1-y0)*H/1000*.9);status('اكتمل استخراج النص')}
+ catch(e){if(g===gen)status(e.message)}finally{$('#ocr').disabled=false}}
 $('#ocr').onclick=ocr;
 $('#file').onchange=async e=>{const f=e.target.files[0];if(!f||locked)return;try{
  if(f.type==='application/pdf'){pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;pageNo=1;await render()}
