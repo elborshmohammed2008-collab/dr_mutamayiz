@@ -52,6 +52,6 @@ export async function onRequestPost({ request, env }) {
       }),
     }
   );
-  if (!upstream.ok) return fail("تعذر الاتصال بخدمة الذكاء الاصطناعي", 502);
+  if (!upstream.ok) return fail("خطأ جوجل (" + upstream.status + "): " + await upstream.text(), 502);
   return new Response(upstream.body, { headers: { "content-type": "text/event-stream", "cache-control": "no-store" } });
 }
