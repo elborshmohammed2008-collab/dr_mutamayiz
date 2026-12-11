@@ -140,9 +140,9 @@ let picked='';document.addEventListener('pointerup',()=>setTimeout(()=>{const s=
 addEventListener('scroll',()=>{hideTip();$('#ex').style.display='none'},true);
 
 /* المحادثة */
-let busy=false;const bubble=m=>{const d=el('div','m '+m.role,m.text);$('#msgs').append(d);d.scrollIntoView({block:'nearest'});return d};chat.forEach(bubble);
+let busy=false;const bubble=m=>{const d=el('div','m '+m.role),tx=el('div','',m.text);d.append(tx);if(m.role==='model'){const b=el('button','','🔊 استماع');b.style.cssText='margin-top:6px;padding:2px 8px;font-size:12px';b.onclick=()=>{if(speechSynthesis.speaking&&b.dataset.on){speechSynthesis.cancel();b.dataset.on='';b.textContent='🔊 استماع'}else{speechSynthesis.cancel();document.querySelectorAll('[data-on]').forEach(x=>{x.dataset.on='';x.textContent='🔊 استماع'});b.dataset.on='1';b.textContent='⏹️ إيقاف';speakNatural(tx.textContent,()=>{b.dataset.on='';b.textContent='🔊 استماع'})}};d.append(b)}d._tx=tx;$('#msgs').append(d);d.scrollIntoView({block:'nearest'});return d};chat.forEach(bubble);
 async function talk(text){if(busy||locked||!text)return;busy=true;$('#drawer').classList.add('on');chat.push({role:'user',text});bubble(chat.at(-1));const d=bubble({role:'model',text:'…'});
- try{const a=await ai(chat.slice(-19).map(m=>({role:m.role,parts:[{text:m.text}]})),t=>d.textContent=t);chat.push({role:'model',text:a});save('chat',chat)}catch(e){d.textContent=e.message;chat.pop()}busy=false}
+ try{const a=await ai(chat.slice(-19).map(m=>({role:m.role,parts:[{text:m.text}]})),t=>d._tx.textContent=t);chat.push({role:'model',text:a});save('chat',chat)}catch(e){d._tx.textContent=e.message;chat.pop()}busy=false}
 $('#ex').onclick=()=>{$('#ex').style.display='none';getSelection().removeAllRanges();talk('اشرح لي بالعربية شرحاً واضحاً لطالب طب:\n'+picked)};
 $('#send').onclick=()=>{if(!busy){talk($('#q').value.trim());$('#q').value=''}};$('#q').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('#send').click()}};
 $('#chatBtn').onclick=()=>$('#drawer').classList.add('on');$('#x').onclick=()=>$('#drawer').classList.remove('on');
