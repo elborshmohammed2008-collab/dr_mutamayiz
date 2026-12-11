@@ -20,7 +20,7 @@ export async function onRequestPost({ request, env }) {
   form.append("language", "eng");
   form.append("isOverlayRequired", "true");
   form.append("isTable", "true");
-  form.append("scale", "true");
+  form.append("scale", "false");
   form.append("OCREngine", "2");
 
   const upstream = await fetch("https://" + "api.ocr.space/parse/image", {
@@ -41,14 +41,8 @@ export async function onRequestPost({ request, env }) {
     const rawLines = overlay?.Lines || [];
     if (!rawLines.length) return Response.json({ lines: [] });
 
-    let maxW = 0, maxH = 0;
-    for (const ln of rawLines) {
-      for (const w of ln.Words || []) {
-        maxW = Math.max(maxW, w.Left + w.Width);
-        maxH = Math.max(maxH, w.Top + w.Height);
-      }
-    }
-    const imgW = maxW || 1000, imgH = maxH || 1000;
+    const imgW = Number(body?.w) || 1000;
+    const imgH = Number(body?.h) || 1000;
 
     const lines = rawLines.map((ln) => {
       const ws = ln.Words || [];
