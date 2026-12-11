@@ -120,7 +120,7 @@ function split(w){let s=w.toLowerCase();const p=Object.keys(PRE).find(k=>s.start
 const parts=o=>[['السابقة',o.prefix],['الجذر',o.root],['اللاحقة',o.suffix]].filter(a=>a[1]).map(a=>a.join(': ')).join('\n');
 function say(t,l='en-US',end){if(!window.speechSynthesis)return end?.();speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang=l;u.onend=end;speechSynthesis.speak(u)}
 let tipT;function hideTip(){$('#tip').style.display='none';clearTimeout(tipT)}
-function showTip(t,o){const tip=$('#tip'),r=t.getBoundingClientRect(),d=+$('#dur').value;clearTimeout(tipT);
+function showTip(t,o){const tip=$('#tip'),r=t.getBoundingClientRect(),d=+$('#dur').value;if(d<0)return hideTip();clearTimeout(tipT);
  const x=el('button','','×');x.onclick=hideTip;tip.replaceChildren(el('b','en',o.word),' ',x,el('div','',o.ar||'جارٍ الترجمة…'),el('small','',parts(o)));tip.lastChild.style.whiteSpace='pre-line';tip.style.display='block';
  tip.style.left=Math.max(6,Math.min(r.left+r.width/2-tip.offsetWidth/2,innerWidth-tip.offsetWidth-6))+'px';
  if(d&&o.ar){const bar=el('div');bar.id='prog';tip.append(bar);bar.animate([{width:'100%'},{width:0}],d*1000);tipT=setTimeout(hideTip,d*1000)}
