@@ -41,7 +41,7 @@ main{max-width:900px;margin:auto;padding:0 10px 60px}.tab{display:none}.tab.on{d
 <div class="bar"><button id="trBtn" class="p" aria-pressed="false">ترجمة الصفحة بالكامل (مثل كاميرا جوجل)</button><span id="st"></span></div>
 <div id="page"></div></section>
 <section class="tab" data-n="تفكيك المصطلحات"><div id="terms"></div></section>
-<section class="tab" data-n="تحفيظ واختبار"><div class="card flip" id="flip" tabindex="0"></div><div class="bar"><button id="nc">البطاقة التالية</button><button id="quiz">اختبار المطابقة</button><span id="score"></span></div><div class="grid" id="qz"></div></section>
+<section class="tab" data-n="تحفيظ واختبار"><div class="card flip" id="flip" tabindex="0"></div><div class="bar"><button id="nc">البطاقة التالية</button><button id="quiz">اختبار المطابقة</button><button onclick="if(confirm('مسح جميع الكلمات المحفوظة؟')){words=[];save('words',[]);card();terms();$('#qz').replaceChildren();toast('تم تصفير الكلمات')}">مسح الكلمات</button><span id="score"></span></div><div class="grid" id="qz"></div></section>
 <section class="tab" data-n="المعلم الصوتي Live"><div class="card"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#14b8a6" stroke-width="1.4" aria-label="طبيب"><circle cx="12" cy="7" r="4"/><path d="M4 22c0-5 3-8 8-8s8 3 8 8M9 15v3a2 2 0 0 0 4 0M16 17v3M14.5 18.5h3"/></svg>
 <p>اسأل بصوتك عن المحاضرة المفتوحة. المتبقي هذا الشهر: <b id="time" class="en"></b></p><button id="mic" class="p">ابدأ الحوار</button></div><div id="voice"></div></section>
 </main>
