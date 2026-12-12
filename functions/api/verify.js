@@ -18,9 +18,10 @@ export async function onRequestPost({ request, env }) {
     } else if (!user.owner) {
       const codes = (env.ACTIVATION_CODES || "MT-8W2C3,GZ-8TYA7,JW-945ZQ,MD-J4CY9,VIP-WUU2Z")
         .split(",").map((c) => c.trim().toUpperCase());
-      if (!codes.includes(code)) return reply({ ok: false, message: "الكود غير صحيح" });
+      const dyn = codes.includes(code) ? null : await db.get("k_" + code); // codes made in the admin page
+      if (!codes.includes(code) && !dyn) return reply({ ok: false, message: "الكود غير صحيح" });
       if (await db.add("c_" + code, { id, at: Date.now() })) {
-        user.until = Math.max(user.until || 0, Date.now()) + 30 * DAY;
+        user.until = Math.max(user.until || 0, Date.now()) + (dyn?.days || 30) * DAY;
         await db.set("u_" + id, user);
       } else if ((await db.get("c_" + code)).id !== id) {
         return reply({ ok: false, message: "هذا الكود مستخدم على جهاز آخر" });
