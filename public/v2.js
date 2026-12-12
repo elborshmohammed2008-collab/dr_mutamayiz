@@ -15,6 +15,17 @@
   const go = () => { if (!pdf) return; pageNo = Math.min(pdf.numPages, Math.max(1, +num.value || 1)); render(); };
   num.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); go(); } };
   sl.onchange = () => { num.value = sl.value; go(); };
+  // Floating glass bubble that follows the slider thumb and shows the page number while dragging.
+  const bub = E("div"); bub.setAttribute("aria-hidden", "true");
+  bub.style.cssText = "position:fixed;z-index:70;display:none;padding:6px 16px;border-radius:999px;background:rgba(14,165,233,.35);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.4);box-shadow:0 6px 20px rgba(14,165,233,.35);font-weight:800;white-space:nowrap;pointer-events:none;transform:translate(-50%,-100%)";
+  document.body.append(bub);
+  const place = () => {
+    const r = sl.getBoundingClientRect(), t = 16, k = (sl.value - sl.min) / Math.max(1, sl.max - sl.min), f = getComputedStyle(sl).direction === "rtl" ? 1 - k : k;
+    bub.style.left = Math.min(innerWidth - 60, Math.max(60, r.left + t / 2 + f * (r.width - t))) + "px";
+    bub.style.top = r.top - 8 + "px"; bub.textContent = `صفحة ${sl.value} / ${sl.max}`; bub.style.display = "block";
+  };
+  let hid; sl.addEventListener("input", () => { num.value = sl.value; place(); clearTimeout(hid); });
+  ["change", "pointerup", "touchend", "blur"].forEach((e) => sl.addEventListener(e, () => { clearTimeout(hid); hid = setTimeout(() => (bub.style.display = "none"), 700); }));
   new MutationObserver(() => { if (pdf) { num.value = pageNo; sl.max = pdf.numPages; sl.value = pageNo; } }).observe($("#pn"), { childList: true });
   $("#trBtn").closest(".bar").after(bar(btn("−", () => zoom(-0.15)), btn("+", () => zoom(0.15)), btn("100%", () => { z = 1; pg.style.zoom = 1; }), "صفحة", num, btn("اذهب", go), sl));
 
