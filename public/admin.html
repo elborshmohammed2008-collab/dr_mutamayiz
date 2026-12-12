@@ -1,0 +1,17 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>لوحة المالك</title>
+<style>:root{color-scheme:dark}body{background:#070d19;color:#e2e8f0;font:15px/1.7 Tahoma,sans-serif;max-width:640px;margin:auto;padding:16px}input,button,textarea{font:inherit;background:#0f172a;color:inherit;border:1px solid #1e293b;border-radius:8px;padding:6px 12px}button{cursor:pointer}.p{background:#0ea5e9;color:#04111f;font-weight:700}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.c{background:#0f172a;border-radius:10px;padding:10px;text-align:center}.c b{font-size:24px;display:block}textarea{width:100%;height:150px;direction:ltr}</style></head><body>
+<h2>لوحة المالك</h2><input id="k" type="password" placeholder="مفتاح الأدمن" dir="ltr"> <button id="r" class="p">عرض الإحصائيات</button><p id="m"></p>
+<div class="g" id="s"></div><h3>توليد أكواد جديدة</h3>
+<input id="n" type="number" value="5" min="1" max="50" style="width:70px"> كود، المدة <input id="d" type="number" value="30" min="1" style="width:70px"> يوماً <button id="gen" class="p">ولّد</button>
+<textarea id="o" readonly></textarea><button id="cp">نسخ الأكواد</button>
+<script>
+const $=s=>document.querySelector(s);
+async function api(b){const r=await fetch('/api/admin',{method:'POST',headers:{'x-admin-key':$('#k').value,'Content-Type':'application/json'},body:JSON.stringify(b)});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.message||'خطأ');return d}
+async function stats(){try{const d=await api({action:'stats'});$('#m').textContent='';
+ const L=[['مشتركون نشطون',d.paid],['تجربة مجانية',d.trial],['منتهية',d.expired],['تنتهي خلال 3 أيام',d.expiringSoon],['أجهزة المالك',d.owners],['أكواد غير مستخدمة',d.unusedCodes.length]];
+ $('#s').replaceChildren(...L.map(([t,v])=>{const c=document.createElement('div');c.className='c';const b=document.createElement('b');b.textContent=v;c.append(b,t);return c}));
+ if(d.unusedCodes.length)$('#o').value=d.unusedCodes.join('\n')}catch(e){$('#m').textContent=e.message}}
+$('#r').onclick=stats;
+$('#gen').onclick=async()=>{try{const d=await api({action:'gen',n:$('#n').value,days:$('#d').value});$('#o').value=d.codes.join('\n');stats()}catch(e){$('#m').textContent=e.message}};
+$('#cp').onclick=()=>navigator.clipboard?.writeText($('#o').value);
+</script></body></html>
