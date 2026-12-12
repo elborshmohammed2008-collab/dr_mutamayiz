@@ -4,12 +4,14 @@ const fail = (message, status) => Response.json({ message }, { status });
 // Returns an error response, or null when this device may use Gemini.
 export async function gate(env, request, id) {
   const db = await open(env.DB);
+  const freeMode = (await db.get("free_mode")) !== false;
   const user = await db.get("u_" + id);
-  if (!user || !(user.owner || (user.until || 0) > Date.now() || user.start + 7 * DAY > Date.now()))
+  
+  if (!freeMode && (!user || !(user.owner || (user.until || 0) > Date.now() || user.start + 7 * DAY > Date.now())))
     return fail("انتهى اشتراكك، جدّده لتتابع", 403);
 
   // Daily caps protect your Gemini bill. The owner is exempt.
-  if (!user.owner) {
+  if (!user?.owner) {
     const today = new Date().toISOString().slice(0, 10);
     const ip = request.headers.get("CF-Connecting-IP") || "unknown";
     const caps = [
