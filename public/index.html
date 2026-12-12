@@ -177,7 +177,7 @@ const preview=/claude|localhost|^$/.test(location.hostname);
 function lock(msg){locked=true;stop();$('#why').textContent=msg;$('#later').hidden=true;$('#drawer').classList.remove('on');$('#lock').classList.add('on')}
 async function verify(code){try{const r=await fetch('/api/verify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({device,code})});if(!r.ok)throw 0;const d=await r.json();
   if(code&&!d.ok)return toast(d.message);
-  $('#badge').hidden=!!d.owner;
+  $('#badge').hidden=!!(d.owner || d.free);
   $('#badge').textContent=d.paid?`مشترك: ${d.days} يوم`:`التجربة: ${d.days} من 7 أيام`;
   if(d.active){locked=false;$('#lock').classList.remove('on');if(code)toast('تم التفعيل')}else lock('انتهت الفترة المتاحة. جدّد لتتابع.')}
  catch{if(preview){$('#badge').textContent='معاينة: 7 من 7 أيام';if(code)toast('التفعيل يعمل بعد النشر على Cloudflare')}else lock('تعذر التحقق من الاشتراك. تأكد من الإنترنت ثم أعد تحميل الصفحة.')}}
