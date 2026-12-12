@@ -12,13 +12,21 @@ export async function onRequestPost({ request, env }) {
   if (!s || k.length !== s.length || d) return fail("غير مصرح", 401);
   let b; try { b = await request.json(); } catch { return fail("طلب غير صالح", 400); }
 
+  if (b.action === "toggle_free") {
+    const current = (await db.get("free_mode")) !== false;
+    await db.set("free_mode", !current);
+    return Response.json({ freeMode: !current });
+  }
+
   if (b.action === "gen") {
     const n = Math.min(50, Math.max(1, +b.n || 1)), days = Math.min(365, Math.max(1, +b.days || 30)), pre = /^[A-Z]{2,3}$/.test(b.prefix) ? b.prefix : "MT", codes = [];
     while (codes.length < n) { const c = `${pre}-${rnd()}`; if (await db.add("k_" + c, { days, at: Date.now() })) codes.push(c); }
     return Response.json({ codes, days });
   }
+
+  const freeMode = (await db.get("free_mode")) !== false;
   const now = Date.now(), users = (await all(env.DB, "u")).map((r) => JSON.parse(r.v));
-  const st = { devices: users.length, owners: 0, paid: 0, trial: 0, expired: 0, expiringSoon: 0 };
+  const st = { devices: users.length, owners: 0, paid: 0, trial: 0, expired: 0, expiringSoon: 0, freeMode };
   for (const u of users) {
     if (u.owner) st.owners++;
     else if ((u.until || 0) > now) { st.paid++; if (u.until - now < 3 * DAY) st.expiringSoon++; }
