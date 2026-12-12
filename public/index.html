@@ -186,5 +186,5 @@ try{localStorage.removeItem('mz_key');localStorage.removeItem('mz_model')}catch{
 const setTheme=l=>{document.body.classList.toggle('light',l);$('#themeBtn').textContent=l?'🌙 داكن':'☀️ فاتح';save('light',l)};
 if(load('light',false))setTheme(true);$('#themeBtn').onclick=()=>setTheme(!document.body.classList.contains('light'));
 demo();verify();
-</script></body></html>
+</script><script src="v2.js"></script></body></html>
 
