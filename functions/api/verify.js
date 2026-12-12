@@ -9,6 +9,7 @@ export async function onRequestPost({ request, env }) {
   const db = await open(env.DB);
   await db.add("u_" + id, { start: Date.now() });
   const user = await db.get("u_" + id);
+  const freeMode = (await db.get("free_mode")) !== false;
 
   if (body.code) {
     const code = String(body.code).trim().toUpperCase();
@@ -18,7 +19,7 @@ export async function onRequestPost({ request, env }) {
     } else if (!user.owner) {
       const codes = (env.ACTIVATION_CODES || "MT-8W2C3,GZ-8TYA7,JW-945ZQ,MD-J4CY9,VIP-WUU2Z")
         .split(",").map((c) => c.trim().toUpperCase());
-      const dyn = codes.includes(code) ? null : await db.get("k_" + code); // codes made in the admin page
+      const dyn = codes.includes(code) ? null : await db.get("k_" + code);
       if (!codes.includes(code) && !dyn) return reply({ ok: false, message: "الكود غير صحيح" });
       if (await db.add("c_" + code, { id, at: Date.now() })) {
         user.until = Math.max(user.until || 0, Date.now()) + (dyn?.days || 30) * DAY;
@@ -28,10 +29,11 @@ export async function onRequestPost({ request, env }) {
       }
     }
   }
-  if (user.owner) return reply({ ok: true, owner: true, active: true });
+  if (user.owner) return reply({ ok: true, owner: true, active: true, free: freeMode });
+  if (freeMode) return reply({ ok: true, paid: true, days: 999, active: true, free: true });
 
   const paid = (user.until || 0) > Date.now();
   const end = paid ? user.until : user.start + 7 * DAY;
   const days = Math.max(0, Math.ceil((end - Date.now()) / DAY));
-  return reply({ ok: true, paid, days, active: end > Date.now() });
+  return reply({ ok: true, paid, days, active: end > Date.now(), free: false });
 }
