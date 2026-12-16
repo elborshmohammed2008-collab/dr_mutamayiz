@@ -13,12 +13,14 @@ export async function onRequestPost({ request, env }) {
 
   if (body.code) {
     const code = String(body.code).trim().toUpperCase();
-    if (code === (env.OWNER_CODE || "OWNER-99X88Z").toUpperCase()) {
+    // No fallbacks: an unset variable matches nothing.
+    const ownerCode = String(env.OWNER_CODE || "").trim().toUpperCase();
+    if (ownerCode && code === ownerCode) {
       user.owner = true;
       await db.set("u_" + id, user);
     } else if (!user.owner) {
-      const codes = (env.ACTIVATION_CODES || "MT-8W2C3,GZ-8TYA7,JW-945ZQ,MD-J4CY9,VIP-WUU2Z")
-        .split(",").map((c) => c.trim().toUpperCase());
+      const codes = String(env.ACTIVATION_CODES || "")
+        .split(",").map((c) => c.trim().toUpperCase()).filter(Boolean);
       const dyn = codes.includes(code) ? null : await db.get("k_" + code);
       if (!codes.includes(code) && !dyn) return reply({ ok: false, message: "الكود غير صحيح" });
       if (await db.add("c_" + code, { id, at: Date.now() })) {
