@@ -9,7 +9,7 @@
 
   /* 1. Zoom and fast page jump */
   let z = 1; const pg = $("#page"); pg.parentElement.style.overflowX = "auto";
-  const zoom = (d) => { z = Math.min(3, Math.max(0.5, z + d)); pg.style.zoom = z; };
+  const zoom = (d) => { z = Math.min(3, Math.max(0.5, z + d)); pg.style.zoom = z; requestAnimationFrame(() => { anchor?.scrollIntoView({ block: "nearest", inline: "center" }); reanchor(); }); };
   const num = E("input"); num.type = "number"; num.min = 1; num.style.width = "72px"; num.setAttribute("aria-label", "رقم الصفحة");
   const sl = E("input"); sl.type = "range"; sl.min = 1; sl.max = 1; sl.style.flex = "1"; sl.setAttribute("aria-label", "التنقل بين الصفحات");
   const go = () => { if (!pdf) return; pageNo = Math.min(pdf.numPages, Math.max(1, +num.value || 1)); render(); };
@@ -27,7 +27,7 @@
   let hid; sl.addEventListener("input", () => { num.value = sl.value; place(); clearTimeout(hid); });
   ["change", "pointerup", "touchend", "blur"].forEach((e) => sl.addEventListener(e, () => { clearTimeout(hid); hid = setTimeout(() => (bub.style.display = "none"), 700); }));
   new MutationObserver(() => { if (pdf) { num.value = pageNo; sl.max = pdf.numPages; sl.value = pageNo; } }).observe($("#pn"), { childList: true });
-  $("#trBtn").closest(".bar").after(bar(btn("−", () => zoom(-0.15)), btn("+", () => zoom(0.15)), btn("100%", () => { z = 1; pg.style.zoom = 1; }), "صفحة", num, btn("اذهب", go), sl));
+  $("#trBtn").closest(".bar").after(bar(btn("−", () => zoom(-0.15)), btn("+", () => zoom(0.15)), btn("100%", () => { z = 1; zoom(0); }), "صفحة", num, btn("اذهب", go), sl));
 
   /* 2. Smart summary and MCQs */
   async function text(all) {
@@ -90,9 +90,9 @@
   /* 6. Export saved words (print dialog, choose "Save as PDF") */
   const esc = (s) => String(s ?? "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
   const exp = () => {
-    const W = words.filter((w) => w.ar); if (!W.length) return toast("لا توجد كلمات محفوظة بعد");
+    const W = words.filter((w) => w.ar && !w.hideW); if (!W.length) return toast("لا توجد كلمات محفوظة بعد");
     const f = E("iframe"); f.style.cssText = "position:fixed;width:0;height:0;border:0"; document.body.append(f);
-    f.srcdoc = `<html dir=rtl><meta charset=utf-8><style>body{font:14px Tahoma,sans-serif}table{width:100%;border-collapse:collapse}td,th{border:1px solid #888;padding:6px;text-align:right}.c{display:inline-block;width:46%;border:1px dashed #666;margin:1%;padding:14px;text-align:center;page-break-inside:avoid}.e{direction:ltr;font:600 20px Arial}</style><h2>كلماتي المحفوظة</h2><table><tr><th>المصطلح</th><th>المعنى</th><th>التفكيك</th></tr>${W.map((w) => `<tr><td dir=ltr>${esc(w.word)}</td><td>${esc(w.ar)}</td><td>${esc([w.prefix, w.root, w.suffix].filter(Boolean).join(" + "))}</td></tr>`).join("")}</table><h2 style="page-break-before:always">بطاقات المراجعة</h2>${W.map((w) => `<div class=c><div class=e>${esc(w.word)}</div><hr>${esc(w.ar)}</div>`).join("")}`;
+    f.srcdoc = `<html dir=rtl><meta charset=utf-8><style>body{font:14px Tahoma,sans-serif}table{width:100%;border-collapse:collapse}td,th{border:1px solid #888;padding:6px;text-align:right}.c{display:inline-block;width:46%;border:1px dashed #666;margin:1%;padding:14px;text-align:center;page-break-inside:avoid}.e{direction:ltr;font:600 20px Arial}</style><h2>كلماتي المحفوظة</h2><table><tr><th>المصطلح</th><th>المعنى</th><th>التفكيك</th></tr>${W.map((w) => `<tr><td dir=ltr>${esc(w.word)}</td><td><div dir=ltr>${esc(w.en)}</div>${esc(w.ar)}</td><td>${[["Prefix", w.prefix], ["Root", w.root], ["Suffix", w.suffix]].filter((p) => p[1]).map((p) => `<div dir=ltr>${p[0]}: <bdi>${esc(p[1])}</bdi></div>`).join("")}</td></tr>`).join("")}</table><h2 style="page-break-before:always">بطاقات المراجعة</h2>${W.map((w) => `<div class=c><div class=e>${esc(w.word)}</div><hr>${esc(w.ar)}</div>`).join("")}`;
     f.onload = () => { f.contentWindow.focus(); f.contentWindow.print(); setTimeout(() => f.remove(), 60000); };
   };
   hdr.append(btn("☁️ نسخ احتياطي", cloud), btn("تصدير الكلمات", exp));

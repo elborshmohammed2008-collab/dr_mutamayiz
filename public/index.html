@@ -3,8 +3,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <style>
-:root{color-scheme:dark;--bg:#070d19;--card:#0f172a;--line:#1e293b;--cy:#0ea5e9;--te:#14b8a6;--tx:#e2e8f0;--mu:#94a3b8}
-body.light{color-scheme:light;--bg:#f1f5f9;--card:#ffffff;--line:#cbd5e1;--cy:#0284c7;--te:#0d9488;--tx:#0f172a;--mu:#475569}
+:root{color-scheme:dark;--bg:#06151c;--card:#0c212b;--line:#1b3a47;--cy:#0ea5e9;--te:#14b8a6;--tx:#e2e8f0;--mu:#94a3b8}
+body.light{color-scheme:light;--bg:#eef7f7;--card:#ffffff;--line:#cbd5e1;--cy:#0284c7;--te:#0d9488;--tx:#0f172a;--mu:#475569}
 body.light #tip{background:#ffffff;box-shadow:0 4px 12px #0002}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.7 Cairo,sans-serif}
 header,nav,.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 14px}
@@ -30,6 +30,12 @@ main{max-width:900px;margin:auto;padding:0 10px 60px}.tab{display:none}.tab.on{d
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #toast{position:fixed;bottom:14px;inset-inline:14px;margin:auto;width:fit-content;background:var(--te);color:#031311;padding:6px 14px;border-radius:8px;display:none;z-index:60}
 :focus-visible{outline:2px solid var(--te)}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.09;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' fill='none' stroke='%2314b8a6' stroke-width='2'%3E%3Cpath d='M30 18h12v12h12v12H42v12H30V42H18V30h12z'/%3E%3Cpath d='M75 132h25l8-14 12 30 9-22 6 6h30'/%3E%3C/svg%3E")}
+h2{font-size:19px;line-height:1.5}h3{font-size:17px}small{font-size:13px}input{min-width:0}
+.en,bdi{font-family:Inter,Cairo,sans-serif;unicode-bidi:isolate}
+.m,#tip div,#terms div,.pick span{unicode-bidi:plaintext;text-align:start}
+.parts div{direction:ltr;unicode-bidi:isolate;text-align:left;font-size:13px}.parts b{color:var(--te)}
+.pick{display:flex;gap:10px;align-items:flex-start}.pick input{width:20px;height:20px;flex:none;margin-top:4px;accent-color:var(--te)}.pick span{flex:1;overflow-wrap:anywhere}
 </style></head><body>
 <header><h1><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#0ea5e9" stroke-width="1.6" aria-label="سماعة طبيب"><path d="M5 3v6a5 5 0 0 0 10 0V3M10 14v2a5 5 0 0 0 10 0v-2"/><circle cx="20" cy="11.5" r="2.5" stroke="#14b8a6"/></svg>المتميزون</h1>
 <button id="badge">…</button>
@@ -42,13 +48,13 @@ main{max-width:900px;margin:auto;padding:0 10px 60px}.tab{display:none}.tab.on{d
 <button id="prev">السابقة</button><span id="pn">صفحة تجريبية</span><button id="next">التالية</button><button id="ocr">تشغيل OCR</button></div>
 <div class="bar"><button id="trBtn" class="p" aria-pressed="false">ترجمة الصفحة بالكامل (مثل كاميرا جوجل)</button><span id="st"></span></div>
 <div id="page"></div></section>
-<section class="tab" data-n="تفكيك المصطلحات"><div id="terms"></div></section>
-<section class="tab" data-n="تحفيظ واختبار"><div class="card flip" id="flip" tabindex="0"></div><div class="bar"><button id="nc">البطاقة التالية</button><button id="quiz">اختبار المطابقة</button><button onclick="if(confirm('مسح جميع الكلمات المحفوظة؟')){words=[];save('words',[]);card();terms();$('#qz').replaceChildren();toast('تم تصفير الكلمات')}">مسح الكلمات</button><span id="score"></span></div><div class="grid" id="qz"></div></section>
+<section class="tab" data-n="تفكيك المصطلحات"><div class="bar"><button id="delSelT">حذف المحدد</button><button id="delAllT">حذف كل المصطلحات</button></div><div id="terms"></div></section>
+<section class="tab" data-n="تحفيظ واختبار"><div class="card flip" id="flip" tabindex="0"></div><div class="bar"><button id="nc">البطاقة التالية</button><button id="quiz">اختبار المطابقة</button><span id="score"></span></div><div class="grid" id="qz"></div><h2>الكلمات المحفوظة</h2><div class="bar"><button id="delSelW">حذف المحدد</button><button id="delAllW">حذف كل الكلمات</button></div><div id="wlist"></div></section>
 <section class="tab" data-n="المعلم الصوتي Live"><div class="card"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#14b8a6" stroke-width="1.4" aria-label="طبيب"><circle cx="12" cy="7" r="4"/><path d="M4 22c0-5 3-8 8-8s8 3 8 8M9 15v3a2 2 0 0 0 4 0M16 17v3M14.5 18.5h3"/></svg>
 <p>اسأل بصوتك عن المحاضرة المفتوحة. المتبقي هذا الشهر: <b id="time" class="en"></b></p><button id="mic" class="p">ابدأ الحوار</button></div><div id="voice"></div></section>
 </main>
 <div id="tip"></div><button id="ex" class="p">اشرح لي ✨</button><div id="toast"></div>
-<aside id="drawer"><div id="drResize" title="اسحب لتوسيع المحادثة" style="position:absolute;top:0;bottom:0;right:0;width:12px;cursor:ew-resize;touch-action:none;z-index:5"></div><div class="bar"><b>المساعد الطبي</b><button id="clr">مسح</button><button id="x">إغلاق</button></div><div id="msgs"></div><div class="bar"><input id="q" placeholder="اكتب سؤالك" style="flex:1"><button id="send" class="p">إرسال</button></div></aside><script>{let rz=0,dr=document.getElementById('drawer');document.getElementById('drResize').onpointerdown=e=>{rz=1;dr.style.transition='none';e.target.setPointerCapture(e.pointerId)};window.addEventListener('pointermove',e=>{if(rz)dr.style.width=Math.max(280,Math.min(innerWidth*.95,e.clientX))+'px'});window.addEventListener('pointerup',()=>{if(rz){rz=0;dr.style.transition='.25s'}})}</script>
+<aside id="drawer"><div id="drResize" title="اسحب لتوسيع المحادثة" style="position:absolute;top:0;bottom:0;right:0;width:12px;cursor:ew-resize;touch-action:none;z-index:5"></div><div class="bar"><b>المساعد الطبي</b><button id="clr">مسح</button><button id="x">إغلاق</button></div><div id="msgs"></div><div class="bar"><input id="q" dir="auto" placeholder="اكتب سؤالك" style="flex:1"><button id="send" class="p">إرسال</button></div></aside><script>{let rz=0,dr=document.getElementById('drawer');document.getElementById('drResize').onpointerdown=e=>{rz=1;dr.style.transition='none';e.target.setPointerCapture(e.pointerId)};window.addEventListener('pointermove',e=>{if(rz)dr.style.width=Math.max(280,Math.min(innerWidth*.95,e.clientX))+'px'});window.addEventListener('pointerup',()=>{if(rz){rz=0;dr.style.transition='.25s'}})}</script>
 <div class="modal" id="lock"><div class="card"><h2>اشتراك المتميزون: 5 شيكل شهرياً</h2><p id="why"></p>
 <ol><li>حوّل 5 ₪ عبر <b>جوال باي</b> إلى <b class="en">0595193496</b></li><li>التقط صورة لإيصال التحويل</li><li>أرسلها عبر واتساب لتستلم كود التفعيل</li></ol>
 <a class="btn p" target="_blank" rel="noopener" href="https://wa.me/972595193496?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%D8%8C%20%D8%AD%D9%88%D9%91%D9%84%D8%AA%205%20%D8%B4%D9%8A%D9%83%D9%84%20%D8%B9%D8%A8%D8%B1%20%D8%AC%D9%88%D8%A7%D9%84%20%D8%A8%D8%A7%D9%8A%20%D9%84%D8%AA%D8%B7%D8%A8%D9%8A%D9%82%20%D8%A7%D9%84%D9%85%D8%AA%D9%85%D9%8A%D8%B2%D9%88%D9%86%D8%8C%20%D9%88%D9%87%D8%B0%D9%87%20%D8%B5%D9%88%D8%B1%D8%A9%20%D8%A7%D9%84%D8%A5%D9%8A%D8%B5%D8%A7%D9%84.%20%D8%A3%D8%B1%D8%AC%D9%88%20%D8%A5%D8%B1%D8%B3%D8%A7%D9%84%20%D9%83%D9%88%D8%AF%20%D8%A7%D9%84%D8%AA%D9%81%D8%B9%D9%8A%D9%84.">أرسل الإيصال عبر واتساب</a>
@@ -61,7 +67,7 @@ const toast=t=>{const e=$('#toast');e.textContent=t;e.style.display='block';clea
 const status=t=>$('#st').textContent=t;
 
 /* التبويبات */
-document.querySelectorAll('.tab').forEach((s,i)=>{const b=el('button',i?'':'on',s.dataset.n);b.onclick=()=>{document.querySelectorAll('.tab,nav button').forEach(e=>e.classList.remove('on'));s.classList.add('on');b.classList.add('on');hideTip();if(i==1)terms();if(i==2)card()};$('nav').append(b)});
+document.querySelectorAll('.tab').forEach((s,i)=>{const b=el('button',i?'':'on',s.dataset.n);b.onclick=()=>{document.querySelectorAll('.tab,nav button').forEach(e=>e.classList.remove('on'));s.classList.add('on');b.classList.add('on');hideTip();hideEx();if(i==1)terms();if(i==2)card()};$('nav').append(b)});
 
 /* Gemini */
 async function ai(contents,onText,json){
@@ -74,7 +80,7 @@ async function ai(contents,onText,json){
 const ask=(t,json)=>ai([{role:'user',parts:[{text:t}]}],null,json);
 
 /* العارض */
-function newPage(w,h){gen++;lines=[];translated=false;$('#trBtn').setAttribute('aria-pressed',false);hideTip();$('#ex').style.display='none';
+function newPage(w,h){gen++;lines=[];translated=false;$('#trBtn').setAttribute('aria-pressed',false);hideTip();hideEx();
  canvas=el('canvas');const d=Math.max(2,devicePixelRatio||1);canvas.width=w*d;canvas.height=h*d;canvas.style.cssText=`width:${w}px;height:${h}px;display:block`;
  const c=canvas.getContext('2d');c.scale(d,d);c.fillStyle='#fff';c.fillRect(0,0,w,h);$('#page').replaceChildren(canvas);return c}
 const width=()=>Math.min($('main').clientWidth-20,860);
@@ -114,44 +120,61 @@ $('#trBtn').onclick=async()=>{translated=!translated;$('#trBtn').setAttribute('a
  catch(e){translated=false;$('#trBtn').setAttribute('aria-pressed',false);status(e.message)}};
 
 /* الكلمات */
-const PRE={tachy:'سريع',brady:'بطيء',hyper:'فرط',hypo:'نقص',hepato:'الكبد',myo:'العضل',cardio:'القلب',electro:'كهربائي',gastro:'المعدة',nephro:'الكلية',neuro:'العصب',osteo:'العظم',hemo:'الدم',dys:'خلل',peri:'حول',endo:'داخل'},
-SUF={itis:'التهاب',megaly:'تضخم',emia:'حالة في الدم',logy:'علم',ectomy:'استئصال',pathy:'اعتلال',osis:'حالة مرضية',gram:'تسجيل',oma:'ورم',algia:'ألم',penia:'نقص',ia:'حالة'},
-ROOT={card:'القلب',cardi:'القلب',glyc:'السكر',gastr:'المعدة',hepat:'الكبد',nephr:'الكلية',neur:'العصب',my:'العضل'};
-function split(w){let s=w.toLowerCase();const p=Object.keys(PRE).find(k=>s.startsWith(k));if(p)s=s.slice(p.length);const x=Object.keys(SUF).find(k=>s.endsWith(k));if(x)s=s.slice(0,-x.length);
- return(p&&x)||(x&&ROOT[s.replace(/o$/,'')])?{prefix:p?`${p} (${PRE[p]})`:'',root:s?`${s} ${ROOT[s.replace(/o$/,'')]?`(${ROOT[s.replace(/o$/,'')]})`:''}`:'',suffix:x?`${x} (${SUF[x]})`:''}:null}
-const parts=o=>[['السابقة',o.prefix],['الجذر',o.root],['اللاحقة',o.suffix]].filter(a=>a[1]).map(a=>a.join(': ')).join('\n');
+function partsEl(o){const d=el('div','parts');for(const[n,v]of[['Prefix',o.prefix],['Root',o.root],['Suffix',o.suffix]])if(v){const r=el('div');r.append(el('b','',n+': '),el('bdi','',v));d.append(r)}return d}
 function say(t,l='en-US',end){if(!window.speechSynthesis)return end?.();speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang=l;u.onend=end;speechSynthesis.speak(u)}
-let tipT;function hideTip(){$('#tip').style.display='none';clearTimeout(tipT)}
-function showTip(t,o){const tip=$('#tip'),r=t.getBoundingClientRect(),d=+$('#dur').value;if(d<0)return hideTip();clearTimeout(tipT);
- const x=el('button','','×');x.onclick=hideTip;tip.replaceChildren(el('b','en',o.word),' ',x,el('div','',o.ar||'جارٍ الترجمة…'),el('small','',parts(o)));tip.lastChild.style.whiteSpace='pre-line';tip.style.display='block';
- tip.style.left=Math.max(6,Math.min(r.left+r.width/2-tip.offsetWidth/2,innerWidth-tip.offsetWidth-6))+'px';
+let tipT,anchor,exRange;function hideTip(){$('#tip').style.display='none';anchor=null;clearTimeout(tipT)}
+function hideEx(){$('#ex').style.display='none';exRange=null}
+/* Keep floating boxes attached to their text through zoom, scroll and resize */
+function stick(box,r,above){const w=box.offsetWidth,ht=box.offsetHeight;box.style.visibility=r.bottom<0||r.top>innerHeight||r.right<0||r.left>innerWidth?'hidden':'';
+ box.style.left=Math.max(6,Math.min(r.left+r.width/2-w/2,innerWidth-w-6))+'px';
+ let y=above?r.top-ht-6:r.bottom+6;if(above&&y<0)y=r.bottom+6;box.style.top=y+'px'}
+function reanchor(){if(anchor){if(anchor.isConnected)stick($('#tip'),anchor.getBoundingClientRect(),true);else hideTip()}
+ if(exRange){const r=[...exRange.getClientRects()].pop();if(r)stick($('#ex'),r);else hideEx()}}
+addEventListener('resize',reanchor);new ResizeObserver(reanchor).observe($('#tip'));
+function showTip(t,o){const tip=$('#tip'),d=+$('#dur').value;if(d<0||!t.isConnected)return hideTip();clearTimeout(tipT);anchor=t;
+ const x=el('button','','×');x.onclick=hideTip;tip.replaceChildren(el('b','en',o.word),' ',x);if(o.en)tip.append(el('div','en',o.en));tip.append(el('div','',o.ar||'جارٍ الترجمة…'),partsEl(o));tip.style.display='block';
  if(d&&o.ar){const bar=el('div');bar.id='prog';tip.append(bar);bar.animate([{width:'100%'},{width:0}],d*1000);tipT=setTimeout(hideTip,d*1000)}
- const top=r.top-tip.offsetHeight-6;tip.style.top=(top>0?top:r.bottom+6)+'px'}
+ reanchor()}
 let cur;async function lookup(t){const word=t.textContent.replace(/^[^A-Za-z]+|[^A-Za-z]+$/g,'');if(!word)return;cur=word;say(word);
- let o=words.find(w=>w.word.toLowerCase()===word.toLowerCase());if(o?.ar)return showTip(t,o);o={word};showTip(t,o);
- try{const a=JSON.parse(await ask(`Strict Medical Terminology analyzer for Arabic medical students. Word: "${word}". Return ONLY JSON {"ar":"المعنى الطبي الدقيق بالعربية الفصحى فقط","prefix":"","root":"","suffix":""}. STRICT RULE: You MUST leave "prefix", "root", and "suffix" completely empty "" unless "${word}" is a genuine compound Greek/Latin medical term with clear anatomical/pathological morphemes (e.g., Tachycardia, Hepatomegaly, Bronchoscopy, Nephritis, Bradycardia). If "${word}" is a general English word, verb, adjective, preposition, or non-compound anatomical name (e.g., Fiberoptic, Functions, Medical, Patient, Normal, Blood, Heart, Cells, Small), you MUST set prefix="", root="", suffix="". When filled, format strictly as "morpheme (المعنى بالعربية)".`,true));Object.assign(o,a,{word})}catch(e){o.ar=e.message;return cur===word&&showTip(t,o)}
+ const same=w=>w.word.toLowerCase()===word.toLowerCase(),old=words.find(same);
+ if(old){delete old.hideW;delete old.hideT;save('words',words)}
+ if(old?.ar&&old.en!=null)return showTip(t,old);
+ showTip(t,old||{word});let o;
+ try{const raw=await ask(`Medical terminology analyzer for Arabic medical students. Word: ${JSON.stringify(word)}. Return ONLY JSON {"en":"","ar":"","prefix":"","root":"","suffix":""}. "en": short English definition of the whole word. "ar": precise Arabic medical meaning of the whole word. Fill "prefix", "root", "suffix" ONLY if it is a genuine compound Greek/Latin medical term (e.g. Tachycardia, Hepatomegaly, Nephritis); for general words or non-compound names leave all three "". Format each filled part as "morpheme (المعنى بالعربية)" and leave absent parts "". Never put labels inside the values.`,true);
+  const a=JSON.parse(raw.replace(/```json|```/g,'').trim()),str=k=>typeof a[k]==='string'?a[k].trim():'';
+  if(!str('ar'))throw Error('لم تنجح الترجمة، حاول مرة أخرى');
+  o={word,en:str('en'),ar:str('ar'),prefix:str('prefix'),root:str('root'),suffix:str('suffix')}}
+ catch(e){if(cur===word)showTip(t,old?.ar?old:{word,ar:e instanceof SyntaxError?'لم تنجح الترجمة، حاول مرة أخرى':e.message});return}
+ words=[o,...words.filter(w=>!same(w))];save('words',words);if(cur===word)showTip(t,o)}
 
- words=[o,...words.filter(w=>w.word.toLowerCase()!==word.toLowerCase())];save('words',words);if(cur===word)showTip(t,o)}
-function terms(){const L=words.filter(w=>w.prefix||w.suffix);$('#terms').replaceChildren(...L.map(w=>{const c=el('div','card');c.append(el('b','en',w.word),el('div','',w.ar),el('div','',parts(w)));c.lastChild.style.whiteSpace='pre-line';return c}));if(!L.length)$('#terms').append(el('p','card','اضغط على مصطلح مثل Hepatomegaly في القارئ ليظهر تفكيكه هنا.'))}
+/* Words and terms are deleted separately */
+const isTerm=w=>w.prefix||w.suffix,wordList=()=>words.filter(w=>!w.hideW),termList=()=>words.filter(w=>isTerm(w)&&!w.hideT);
+function fill(box,list,empty){$(box).replaceChildren(...list.map(w=>{const c=el('label','card pick'),i=el('input'),s=el('span');i.type='checkbox';i.word=w.word;s.append(el('b','en',w.word));if(w.en)s.append(el('div','en',w.en));s.append(el('div','',w.ar));if(box==='#terms')s.append(partsEl(w));c.append(i,s);return c}));if(!list.length)$(box).append(el('p','card',empty))}
+function terms(){fill('#terms',termList(),'اضغط على مصطلح مثل Hepatomegaly في القارئ ليظهر تفكيكه هنا.')}
+function remove(names,flag){words.forEach(w=>{if(names.has(w.word))w[flag]=true});words=words.filter(w=>!w.hideW||(isTerm(w)&&!w.hideT));save('words',words);terms();card();$('#qz').replaceChildren();$('#score').textContent=''}
+for(const[id,box,flag,all,what]of[['W','#wlist','hideW',wordList,'الكلمات'],['T','#terms','hideT',termList,'المصطلحات']]){
+ const go=(names,msg)=>{if(names.size&&confirm(msg)){remove(names,flag);toast('تم الحذف')}};
+ $('#delSel'+id).onclick=()=>{const n=new Set([...$(box).querySelectorAll('input:checked')].map(i=>i.word));if(!n.size)return toast('حدد عنصراً أولاً');go(n,`حذف المحدد (${n.size})؟`)};
+ $('#delAll'+id).onclick=()=>go(new Set(all().map(w=>w.word)),`حذف كل ${what}؟`)}
 
 /* التحديد */
 $('#page').onclick=e=>{if(String(getSelection()).trim())return;if(e.target.classList.contains('w'))lookup(e.target)};
 let picked='';document.addEventListener('pointerup',()=>setTimeout(()=>{const s=getSelection(),t=String(s).trim();if(!s.rangeCount||!$('#page').contains(s.anchorNode)||!/\s/.test(t))return;
- picked=t;navigator.clipboard?.writeText(t).then(()=>toast('تم نسخ النص'),()=>{});const r=[...s.getRangeAt(0).getClientRects()].pop(),b=$('#ex');b.style.display='block';b.style.left=Math.max(4,Math.min(r.right-40,innerWidth-110))+'px';b.style.top=Math.min(r.bottom+6,innerHeight-45)+'px'},10));
-addEventListener('scroll',()=>{hideTip();$('#ex').style.display='none'},true);
+ picked=t;navigator.clipboard?.writeText(t).then(()=>toast('تم نسخ النص'),()=>{});exRange=s.getRangeAt(0).cloneRange();$('#ex').style.display='block';reanchor()},10));
+addEventListener('scroll',reanchor,true);
 
 /* المحادثة */
 let busy=false;const bubble=m=>{const d=el('div','m '+m.role),tx=el('div','',m.text);d.append(tx);if(m.role==='model'){const b=el('button','','🔊 استماع');b.style.cssText='margin-top:6px;padding:2px 8px;font-size:12px';b.onclick=()=>{if(speechSynthesis.speaking&&b.dataset.on){speechSynthesis.cancel();b.dataset.on='';b.textContent='🔊 استماع'}else{speechSynthesis.cancel();document.querySelectorAll('[data-on]').forEach(x=>{x.dataset.on='';x.textContent='🔊 استماع'});b.dataset.on='1';b.textContent='⏹️ إيقاف';speakNatural(tx.textContent,()=>{b.dataset.on='';b.textContent='🔊 استماع'})}};d.append(b)}d._tx=tx;$('#msgs').append(d);d.scrollIntoView({block:'nearest'});return d};chat.forEach(bubble);
 async function talk(text){if(busy||locked||!text)return;busy=true;$('#drawer').classList.add('on');chat.push({role:'user',text});bubble(chat.at(-1));const d=bubble({role:'model',text:'…'});
  try{const a=await ai(chat.slice(-19).map(m=>({role:m.role,parts:[{text:m.text}]})),t=>d._tx.textContent=t);chat.push({role:'model',text:a});save('chat',chat)}catch(e){d._tx.textContent=e.message;chat.pop()}busy=false}
-$('#ex').onclick=()=>{$('#ex').style.display='none';getSelection().removeAllRanges();talk('اشرح لي بالعربية شرحاً واضحاً لطالب طب:\n'+picked)};
+$('#ex').onclick=()=>{hideEx();getSelection().removeAllRanges();talk('اشرح لي بالعربية شرحاً واضحاً لطالب طب:\n'+picked)};
 $('#send').onclick=()=>{if(!busy){talk($('#q').value.trim());$('#q').value=''}};$('#q').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('#send').click()}};
 $('#chatBtn').onclick=()=>$('#drawer').classList.add('on');$('#x').onclick=()=>$('#drawer').classList.remove('on');
 $('#clr').onclick=()=>{if(!busy){chat=[];save('chat',chat);$('#msgs').replaceChildren()}};
 
 /* البطاقات والاختبار */
-let ci=0,back=false;const known=()=>words.filter(w=>w.ar);
-function card(){const L=known(),w=L[ci%L.length];$('#flip').textContent=w?(back?w.ar:w.word):'احفظ كلمات من القارئ لتظهر هنا'}
+let ci=0,back=false;const known=()=>words.filter(w=>w.ar&&!w.hideW);
+function card(){fill('#wlist',wordList(),'اضغط على كلمة في القارئ لتُحفظ هنا.');const L=known(),w=L[ci%L.length];$('#flip').textContent=w?(back?w.ar:w.word):'احفظ كلمات من القارئ لتظهر هنا'}
 $('#flip').onclick=$('#flip').onkeydown=e=>{if(e.key&&e.key!=='Enter')return;back=!back;card()};$('#nc').onclick=()=>{ci++;back=false;card()};
 $('#quiz').onclick=()=>{const L=known().sort(()=>Math.random()-.5).slice(0,5);if(L.length<2)return toast('تحتاج كلمتين محفوظتين على الأقل');let sel,n=0,miss=0;$('#score').textContent='';
  const mk=(w,k)=>{const b=el('button',k==='word'?'en':'',w[k]);b.onclick=()=>{if(k==='word'){sel?.b.classList.remove('p');sel={w,b};b.classList.add('p')}else if(sel){if(sel.w===w){b.disabled=sel.b.disabled=true;sel.b.classList.remove('p');b.style.background=sel.b.style.background='#10b981';b.style.color=sel.b.style.color='#031311';b.style.borderColor=sel.b.style.borderColor='#10b981';sel=null;if(++n===L.length)$('#score').textContent=`أحسنت! الأخطاء: ${miss}`}else{miss++;const ob=sel.b;b.style.background=ob.style.background='#ef4444';b.style.borderColor=ob.style.borderColor='#ef4444';setTimeout(()=>{if(!b.disabled){b.style.background=b.style.borderColor=''}if(!ob.disabled){ob.style.background=ob.style.borderColor=''}},500);toast('حاول مرة أخرى')}}};return b};
