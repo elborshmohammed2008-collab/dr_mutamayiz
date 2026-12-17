@@ -166,6 +166,42 @@ document.fonts?.ready.then(()=>{if(canvas===demoCanvas&&!translated)drawDemo()})
  /* mouse: drag from blank space; dragging on text still selects it */
  box.addEventListener('mousedown',e=>{if(e.button||e.target.closest('.ln,.tr'))return;e.preventDefault();getSelection().removeAllRanges();begin(e.clientX,e.clientY)});
  addEventListener('mouseup',e=>finish(e.clientX,e.clientY,false))}
+/* ───────── Jump-to-page input (between السابقة and التالية) ───────── */
+{const nx=$('#next');
+if(nx&&!$('#jumpBox')){
+  const g=document.createElement('span');g.id='jumpBox';
+  g.style.cssText='display:inline-flex;align-items:center;gap:6px;margin:0 6px;direction:rtl';
+  const inp=document.createElement('input');
+  inp.type='number';inp.id='jumpPg';inp.min='1';inp.inputMode='numeric';inp.placeholder='رقم الصفحة';
+  inp.setAttribute('aria-label','رقم الصفحة');
+  inp.style.cssText='width:92px;padding:6px 8px;border-radius:8px;border:1px solid rgba(128,128,128,.45);background:transparent;color:inherit;font:inherit;text-align:center';
+  const go=document.createElement('button');go.id='jumpGo';go.type='button';go.textContent='انتقال';
+  const jump=()=>{
+    if(!pdf)return toast('ارفع ملف PDF للانتقال بين الصفحات');
+    const n=parseInt(inp.value,10);
+    if(!n||n<1||n>pdf.numPages)return toast(`اكتب رقماً من 1 إلى ${pdf.numPages}`);
+    if(n===pageNo){inp.value='';return}
+    hideTip();hideEx();
+    try{if(n>pageNo){pageNo=n-1;$('#next').click()}else{pageNo=n+1;$('#prev').click()}}
+    catch(e){return toast('تعذر الانتقال إلى هذه الصفحة')}
+    inp.value='';inp.blur()};
+  go.onclick=jump;
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();jump()}});
+  g.append(inp,go);nx.before(g);
+  const pr=nx.parentElement;if(pr){pr.style.flexWrap='wrap';pr.style.justifyContent=pr.style.justifyContent||'center'}
+}}
+
+/* ───────── ⇅ Swipe tip in the first-time welcome modal ───────── */
+{const w=$('#welcome'),sb=$('#startTour');
+if(w&&sb&&!w.querySelector('#swipeTip')){
+  const tip=document.createElement('div');tip.id='swipeTip';
+  tip.textContent='⇅ تقليب الصفحات بالسحب: اسحب الصفحة للأعلى للانتقال للصفحة التالية، أو للأسفل للعودة للصفحة السابقة بكل سهولة.';
+  tip.style.cssText='margin:12px 0;padding:10px 12px;border-radius:12px;background:rgba(37,99,235,.12);border:1px solid rgba(37,99,235,.5);font-weight:600;line-height:1.8;text-align:right;direction:rtl';
+  const a=sb.parentElement&&sb.parentElement.querySelectorAll('button').length>1?sb.parentElement:sb;
+  a.before(tip)}}
+
+/* ───────── Spotlight-tour step for the swipe gesture on the viewer ───────── */
+Object.assign($('#pageWrap').dataset,{tour:'4.6',tourTitle:'⇅ تقليب الصفحات بالسحب',tourText:'اسحب الصفحة للأعلى للانتقال للصفحة التالية، أو للأسفل للعودة للصفحة السابقة بكل سهولة.'});
 
 /* ───────── Reload once when a new version takes over (never while a file is open) ───────── */
 if(navigator.serviceWorker?.controller)navigator.serviceWorker.addEventListener('controllerchange',()=>{if(canvas===demoCanvas)location.reload()},{once:true});
