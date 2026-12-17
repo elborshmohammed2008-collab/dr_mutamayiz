@@ -1,5 +1,9 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>المتميزون</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#06151c">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="المتميزون"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <style>
@@ -36,21 +40,95 @@ h2{font-size:19px;line-height:1.5}h3{font-size:17px}small{font-size:13px}input{m
 .m,#tip div,#terms div,.pick span{unicode-bidi:plaintext;text-align:start}
 .parts div{direction:ltr;unicode-bidi:isolate;text-align:left;font-size:13px}.parts b{color:var(--te)}
 .pick{display:flex;gap:10px;align-items:flex-start}.pick input{width:20px;height:20px;flex:none;margin-top:4px;accent-color:var(--te)}.pick span{flex:1;overflow-wrap:anywhere}
+
+/* ===== medical background (bg-medical.png): image layer + theme tint layer, both fixed & full-screen ===== */
+#bgImg,#bgTint{position:fixed;inset:0;pointer-events:none}
+#bgImg{z-index:-3;background-image:url("bg-medical.png");background-size:cover;background-position:center;background-repeat:no-repeat;background-attachment:fixed;filter:brightness(.8) contrast(1.08) saturate(.9)}
+#bgTint{z-index:-2;background:rgba(15,23,42,.88)}
+body.light #bgImg{filter:none}
+body.light #bgTint{background:rgba(238,247,247,.85)}
+
+/* ===== v1.1: header groups, toolbar groups, pager ===== */
+.hgrp{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+header h1 svg{flex:none;filter:drop-shadow(0 0 8px #14b8a633)}
+#guideBtn{border-color:var(--te);color:var(--te);font-weight:600}
+.toolbar{gap:8px;padding-bottom:4px}
+.grp{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:5px 6px;border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--card) 70%,transparent)}
+.grp:empty{display:none}
+.grp #st{font-size:13px;color:var(--mu)}
+.pager{position:sticky;top:0;z-index:8;display:flex;justify-content:center;align-items:center;gap:10px;padding:8px 10px;margin:0 auto 6px;background:color-mix(in srgb,var(--bg) 88%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.pager button{min-height:42px;min-width:104px;font-weight:600}
+#pn{min-width:92px;text-align:center;padding:5px 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-weight:600;unicode-bidi:plaintext}
+.ic{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.ic::before,nav button::before{content:"";width:1.15em;height:1.15em;flex:none;background:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
+nav button{display:inline-flex;align-items:center;gap:7px}
+.i-up{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3'/%3E%3C/svg%3E")}
+.i-ocr{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 9h10M7 12h6M7 15h8'/%3E%3C/svg%3E")}
+.i-tr{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 5h9M8.5 3v2M6 5c.5 4 3 7 6.5 9M12 5c-.5 3-3 7-7 9.5M13 21l4-10 4 10M14.5 17.5h5'/%3E%3C/svg%3E")}
+.i-prev{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5l7 7-7 7'/%3E%3C/svg%3E")}
+.i-next{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 5l-7 7 7 7'/%3E%3C/svg%3E")}
+.i-chat{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12zM8 12h2l1.5-3 2 6 1.5-3H17'/%3E%3C/svg%3E")}
+nav button:nth-child(1){--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 5.5C5 4.5 8 4.5 12 6.5c4-2 7-2 9-1V19c-2-1-5-1-9 1-4-2-7-2-9-1zM12 6.5V20'/%3E%3C/svg%3E")}
+nav button:nth-child(2){--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 8H8v8H2.5zM9.5 8h5v8h-5zM16 8h5.500v8H16z'/%3E%3C/svg%3E")}
+nav button:nth-child(3){--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 4h11a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM3 8v11a1 1 0 0 0 1 1h11'/%3E%3C/svg%3E")}
+nav button:nth-child(4){--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3'/%3E%3C/svg%3E")}
+
+/* ===== empty-state illustrations (CSS only, no JS changes) ===== */
+#terms>p.card,#wlist>p.card{text-align:center;color:var(--mu)}
+#terms>p.card::before,#wlist>p.card::before,#msgs:empty::before,#voice:empty::before{content:"";display:block;width:88px;height:88px;margin:6px auto 8px;background:center/contain no-repeat}
+#terms>p.card::before,#wlist>p.card::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg stroke='%2314b8a6' stroke-width='1.6' opacity='.55'%3E%3Crect x='35' y='7' width='26' height='26' rx='2'/%3E%3Crect x='35' y='7' width='26' height='26' rx='2' transform='rotate(45 48 20)'/%3E%3C/g%3E%3Cpath d='M48 13v14M41 20h14' stroke='%2314b8a6' stroke-width='3'/%3E%3Cg stroke='%230ea5e9' stroke-width='2.2'%3E%3Cpath d='M16 42c11-4 22-3 32 3v28c-10-6-21-7-32-3z'/%3E%3Cpath d='M80 42c-11-4-22-3-32 3v28c10-6 21-7 32-3z'/%3E%3C/g%3E%3Cg stroke='%2314b8a6' stroke-width='1.6' opacity='.7'%3E%3Cpath d='M23 51c6-2 12-1 18 2M23 58c6-2 12-1 18 2M73 51c-6-2-12-1-18 2M73 58c-6-2-12-1-18 2'/%3E%3C/g%3E%3C/svg%3E")}
+#msgs:empty::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg stroke='%2314b8a6' stroke-width='1.4' opacity='.6'%3E%3Crect x='10' y='10' width='44' height='44' rx='3'/%3E%3Crect x='10' y='10' width='44' height='44' rx='3' transform='rotate(45 32 32)'/%3E%3C/g%3E%3Ccircle cx='32' cy='32' r='16.5' stroke='%230ea5e9' stroke-width='1.2'/%3E%3Cg stroke='%230ea5e9' stroke-width='2.2'%3E%3Cpath d='M24 21v8.500a8 8 0 0 0 16 0V21'/%3E%3Cpath d='M32 37.500V40c0 2 1.500 3 3.500 3'/%3E%3C/g%3E%3Cg fill='%2314b8a6' stroke='none'%3E%3Ccircle cx='24' cy='19.500' r='1.800'/%3E%3Ccircle cx='40' cy='19.500' r='1.800'/%3E%3Ccircle cx='38.500' cy='43' r='3'/%3E%3C/g%3E%3C/svg%3E")}
+#msgs:empty::after{content:"اسأل عن أي مصطلح أو حدّد نصاً في المحاضرة واضغط «اشرح لي».";display:block;text-align:center;color:var(--mu);font-size:14px}
+#voice:empty::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg stroke='%2314b8a6' stroke-width='1.4' opacity='.6'%3E%3Crect x='10' y='10' width='44' height='44' rx='3'/%3E%3Crect x='10' y='10' width='44' height='44' rx='3' transform='rotate(45 32 32)'/%3E%3C/g%3E%3Cg stroke='%230ea5e9' stroke-width='2.2'%3E%3Crect x='28' y='18' width='8' height='16' rx='4'/%3E%3Cpath d='M23 30a9 9 0 0 0 18 0M32 39v5M27 44h10M17 26q-3 6 0 12M47 26q3 6 0 12'/%3E%3C/g%3E%3C/svg%3E")}
+#flip{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none' stroke='%2314b8a6' stroke-width='1.6' stroke-opacity='.22'%3E%3Crect x='10' y='10' width='44' height='44' rx='3'/%3E%3Crect x='10' y='10' width='44' height='44' rx='3' transform='rotate(45 32 32)'/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none' stroke='%230ea5e9' stroke-width='1.6' stroke-opacity='.2'%3E%3Crect x='10' y='10' width='44' height='44' rx='3'/%3E%3Crect x='10' y='10' width='44' height='44' rx='3' transform='rotate(45 32 32)'/%3E%3C/svg%3E");background-repeat:no-repeat;background-size:64px,48px;background-position:top 6px right 6px,bottom 6px left 6px}
+
+/* ===== welcome modal ===== */
+#welcome{z-index:70}
+#welcome>div{width:min(580px,100%);position:relative;border-top:3px solid var(--te);padding:20px 18px}
+#welcome .wh{text-align:center}#welcome .wh svg{display:block;margin:0 auto 4px}
+#welcome h2{margin:4px 0;font-size:22px}
+#welcome .sub{margin:0 0 10px;color:var(--mu)}
+.wstep{margin:10px 0;padding:10px 14px;border:1px solid var(--line);border-inline-start:3px solid var(--cy);border-radius:12px;background:var(--bg)}
+.wstep p{margin:0}.wstep b{color:var(--te)}
+#welcome .wact{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+#welcome .wact .p{flex:1 1 220px;min-height:46px;font-size:16px}
+#welClose{position:absolute;top:8px;inset-inline-start:8px;width:34px;height:34px;padding:0;border-radius:50%;line-height:1}
+
+/* ===== button spotlight tour (logic comes later in v2.js; toggle .on) ===== */
+#tourOverlay{position:fixed;inset:0;z-index:80;display:none}#tourOverlay.on{display:block}
+#tourSpot{position:fixed;border-radius:12px;pointer-events:none;box-shadow:0 0 0 9999px rgba(3,7,18,.8),0 0 0 3px var(--te);transition:top .25s,left .25s,width .25s,height .25s}
+#tourTooltip{position:fixed;z-index:81;display:none;width:min(320px,calc(100vw - 24px));background:var(--card);color:var(--tx);border:1px solid var(--te);border-radius:14px;padding:14px 16px;box-shadow:0 10px 30px #0006}
+#tourTooltip.on{display:block}
+#tourTooltip::after{content:"";position:absolute;left:var(--ax,28px);width:12px;height:12px;background:var(--card);border:1px solid var(--te);transform:rotate(45deg)}
+#tourTooltip[data-side=bottom]::after{top:-7px;border-width:1px 0 0 1px}
+#tourTooltip[data-side=top]::after{bottom:-7px;border-width:0 1px 1px 0}
+#tourTitle{display:block;font-size:16px;color:var(--te)}#tourText{margin:4px 0 10px;font-size:14px}
+.tour-foot{display:flex;gap:6px;align-items:center}#tourCount{margin-inline-end:auto;font-size:13px;color:var(--mu);unicode-bidi:plaintext}
+#tourSkip{border-color:transparent;background:none;color:var(--mu)}
+@media(max-width:560px){.toolbar .grp{flex:1 1 100%;justify-content:center}.pager button{flex:1;min-width:0}header .hgrp{width:100%}}
+@media(prefers-reduced-motion:reduce){#tourSpot{transition:none}#drawer{transition:none}}
 </style></head><body>
-<header><h1><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#0ea5e9" stroke-width="1.6" aria-label="سماعة طبيب"><path d="M5 3v6a5 5 0 0 0 10 0V3M10 14v2a5 5 0 0 0 10 0v-2"/><circle cx="20" cy="11.5" r="2.5" stroke="#14b8a6"/></svg>المتميزون</h1>
-<button id="badge">…</button>
-<label>مدة ظهور الترجمة <select id="dur"><option value="-1">أبداً (صوت فقط)</option><option value="1">1 ث</option><option value="2">2 ث</option><option value="3">3 ث</option><option value="4">4 ث</option><option value="5" selected>5 ث</option><option value="6">6 ث</option><option value="7">7 ث</option><option value="8">8 ث</option><option value="9">9 ث</option><option value="10">10 ث</option><option value="0">دائماً</option></select></label>
-<button id="themeBtn">☀️ فاتح</button><button id="chatBtn">المحادثة</button></header>
+<div id="bgImg" aria-hidden="true"></div><div id="bgTint" aria-hidden="true"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+<symbol id="emblem" viewBox="0 0 64 64"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><g style="stroke:var(--te)" stroke-width="1.6"><rect x="10" y="10" width="44" height="44" rx="3"/><rect x="10" y="10" width="44" height="44" rx="3" transform="rotate(45 32 32)"/></g><circle cx="32" cy="32" r="16.5" style="fill:var(--card);stroke:var(--cy)" stroke-width="1.2"/><g style="stroke:var(--cy)" stroke-width="2.2"><path d="M24 21v8.5a8 8 0 0 0 16 0V21"/><path d="M32 37.5V40c0 2 1.5 3 3.5 3"/></g><g style="fill:var(--te)"><circle cx="24" cy="19.5" r="1.8"/><circle cx="40" cy="19.5" r="1.8"/><circle cx="38.5" cy="43" r="3"/></g></g></symbol>
+<symbol id="doctor" viewBox="0 0 72 72"><g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><g style="stroke:var(--te)" stroke-width="1.2" opacity=".5"><rect x="6" y="6" width="60" height="60" rx="4"/><rect x="6" y="6" width="60" height="60" rx="4" transform="rotate(45 36 36)"/></g><circle cx="36" cy="22" r="9" style="stroke:var(--te)"/><path d="M14 68c0-14 8-22 22-22s22 8 22 22" style="stroke:var(--te)"/><path d="M29 47l7 11 7-11" style="stroke:var(--te)"/><path d="M26 46v7a10 10 0 0 0 20 0v-7" style="stroke:var(--cy)"/><circle cx="46" cy="60" r="2.6" style="stroke:var(--cy)"/><path d="M52 56v6M49 59h6" style="stroke:var(--te)"/></g></symbol>
+</defs></svg>
+<header><h1><svg width="46" height="46" role="img" aria-label="شعار المتميزون: سماعة طبيب داخل نجمة إسلامية"><use href="#emblem"/></svg>المتميزون</h1>
+<div class="hgrp"><button id="badge">…</button>
+<label>مدة ظهور الترجمة <select id="dur"><option value="-1">أبداً (صوت فقط)</option><option value="1">1 ث</option><option value="2">2 ث</option><option value="3">3 ث</option><option value="4">4 ث</option><option value="5" selected>5 ث</option><option value="6">6 ث</option><option value="7">7 ث</option><option value="8">8 ث</option><option value="9">9 ث</option><option value="10">10 ث</option><option value="0">دائماً</option></select></label></div>
+<div class="hgrp"><button id="guideBtn" data-tour="7" data-tour-title="دليل الاستخدام" data-tour-text="اضغط هنا في أي وقت لإعادة الدليل والجولة.">دليل الاستخدام 💡</button><button id="themeBtn">☀️ فاتح</button><button id="chatBtn" class="ic i-chat" data-tour="6" data-tour-title="المحادثة" data-tour-text="اسأل المساعد الطبي، أو حدّد نصاً واطلب «اشرح لي».">المحادثة</button></div></header>
 <svg id="ecg" viewBox="0 0 600 30" preserveAspectRatio="none"><path d="M0 18H180l10-6 10 6h25l8 10 12-26 12 22 8-6h30q12-12 24 0H600"/></svg>
-<main><nav></nav>
+<main><nav data-tour="5" data-tour-title="أقسام المنصة" data-tour-text="القارئ، تفكيك المصطلحات، التحفيظ والاختبار، والمعلم الصوتي."></nav>
 <section class="tab on" data-n="القارئ">
-<div class="bar"><label class="btn p">ارفع محاضرة PDF أو صورة<input id="file" type="file" accept=".pdf,image/png,image/jpeg" hidden></label>
-<button id="prev">السابقة</button><span id="pn">صفحة تجريبية</span><button id="next">التالية</button><button id="ocr">تشغيل OCR</button></div>
-<div class="bar"><button id="trBtn" class="p" aria-pressed="false">ترجمة الصفحة بالكامل (مثل كاميرا جوجل)</button><span id="st"></span></div>
+<div class="bar toolbar" role="toolbar" aria-label="أدوات القارئ">
+<div class="grp" data-grp="file" aria-label="الملفات"><label class="btn p ic i-up" data-tour="1" data-tour-title="ارفع محاضرتك" data-tour-text="اختر ملف PDF أو صورة لتبدأ القراءة والترجمة.">ارفع محاضرة PDF أو صورة<input id="file" type="file" accept=".pdf,image/png,image/jpeg" hidden></label></div>
+<div class="grp" id="grpZoom" data-grp="zoom" aria-label="التكبير"></div>
+<div class="grp" data-grp="study" aria-label="الدراسة والذكاء الاصطناعي"><button id="trBtn" class="p ic i-tr" aria-pressed="false" data-tour="3" data-tour-title="ترجمة الصفحة" data-tour-text="ترجم كل أسطر الصفحة إلى العربية فوق النص الأصلي مباشرة.">ترجمة الصفحة بالكامل (مثل كاميرا جوجل)</button><button id="ocr" class="ic i-ocr" data-tour="4" data-tour-title="قراءة النص من الصور" data-tour-text="استخرج النص من الصور والملفات الممسوحة ضوئياً.">تشغيل OCR</button><span id="st"></span></div></div>
+<div class="pager" data-tour="2" data-tour-title="تنقّل بين الصفحات" data-tour-text="السابقة والتالية وعدّاد الصفحات فوق الصفحة مباشرة، لتتصفح بيد واحدة."><button id="prev" class="ic i-prev">السابقة</button><span id="pn">صفحة تجريبية</span><button id="next" class="ic i-next">التالية</button></div>
 <div id="page"></div></section>
 <section class="tab" data-n="تفكيك المصطلحات"><div class="bar"><button id="delSelT">حذف المحدد</button><button id="delAllT">حذف كل المصطلحات</button></div><div id="terms"></div></section>
 <section class="tab" data-n="تحفيظ واختبار"><div class="card flip" id="flip" tabindex="0"></div><div class="bar"><button id="nc">البطاقة التالية</button><button id="quiz">اختبار المطابقة</button><span id="score"></span></div><div class="grid" id="qz"></div><h2>الكلمات المحفوظة</h2><div class="bar"><button id="delSelW">حذف المحدد</button><button id="delAllW">حذف كل الكلمات</button></div><div id="wlist"></div></section>
-<section class="tab" data-n="المعلم الصوتي Live"><div class="card"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#14b8a6" stroke-width="1.4" aria-label="طبيب"><circle cx="12" cy="7" r="4"/><path d="M4 22c0-5 3-8 8-8s8 3 8 8M9 15v3a2 2 0 0 0 4 0M16 17v3M14.5 18.5h3"/></svg>
+<section class="tab" data-n="المعلم الصوتي Live"><div class="card"><svg width="72" height="72" role="img" aria-label="طبيب بسماعة طبية"><use href="#doctor"/></svg>
 <p>اسأل بصوتك عن المحاضرة المفتوحة. المتبقي هذا الشهر: <b id="time" class="en"></b></p><button id="mic" class="p">ابدأ الحوار</button></div><div id="voice"></div></section>
 </main>
 <div id="tip"></div><button id="ex" class="p">اشرح لي ✨</button><div id="toast"></div>
@@ -59,6 +137,23 @@ h2{font-size:19px;line-height:1.5}h3{font-size:17px}small{font-size:13px}input{m
 <ol><li>حوّل 5 ₪ عبر <b>جوال باي</b> إلى <b class="en">0595193496</b></li><li>التقط صورة لإيصال التحويل</li><li>أرسلها عبر واتساب لتستلم كود التفعيل</li></ol>
 <a class="btn p" target="_blank" rel="noopener" href="https://wa.me/972595193496?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%D8%8C%20%D8%AD%D9%88%D9%91%D9%84%D8%AA%205%20%D8%B4%D9%8A%D9%83%D9%84%20%D8%B9%D8%A8%D8%B1%20%D8%AC%D9%88%D8%A7%D9%84%20%D8%A8%D8%A7%D9%8A%20%D9%84%D8%AA%D8%B7%D8%A8%D9%8A%D9%82%20%D8%A7%D9%84%D9%85%D8%AA%D9%85%D9%8A%D8%B2%D9%88%D9%86%D8%8C%20%D9%88%D9%87%D8%B0%D9%87%20%D8%B5%D9%88%D8%B1%D8%A9%20%D8%A7%D9%84%D8%A5%D9%8A%D8%B5%D8%A7%D9%84.%20%D8%A3%D8%B1%D8%AC%D9%88%20%D8%A5%D8%B1%D8%B3%D8%A7%D9%84%20%D9%83%D9%88%D8%AF%20%D8%A7%D9%84%D8%AA%D9%81%D8%B9%D9%8A%D9%84.">أرسل الإيصال عبر واتساب</a>
 <input id="code" class="en" placeholder="كود التفعيل"><button id="act" class="p">تفعيل</button> <button id="later">إغلاق</button></div></div>
+
+<!-- Welcome modal (first visit; reopened by #guideBtn) -->
+<div class="modal" id="welcome" role="dialog" aria-modal="true" aria-labelledby="welTitle"><div class="card">
+<button id="welClose" aria-label="إغلاق">×</button>
+<div class="wh"><svg width="64" height="64" role="img" aria-label="شعار المتميزون"><use href="#emblem"/></svg>
+<h2 id="welTitle">أهلاً بك يا دكتور في منصة "المتميزون" 🩺✨</h2></div>
+<p class="sub">رفيقك الذكي لدراسة الطب وفهم المصطلحات بكل سهولة! إليك كيف تبدأ رحلتك في 3 خطوات بسيطة:</p>
+<div class="wstep"><p><b>1. ارفع محاضراتك وترجم بلمسة واحدة 📄:</b> افتح أي ملف PDF أو صورة لمحاضرتك، وبمجرد الضغط على أي كلمة إنجليزية ستظهر لك ترجمتها الفورية فوقها مباشرة، أو حلّل أي مصطلح طبي إلى (Prefix / Root / Suffix) بضغطة زر.</p></div>
+<div class="wstep"><p><b>2. رفيقك في كل مكان — يعمل بدون إنترنت! 📴:</b> بمجرد فتحك للموقع الآن وأنت متصل بالإنترنت، سيُحفظ التطبيق تلقائياً في متصفحك؛ وفي المرات القادمة سيفتح ويعمل معك بدون نت 100% (بما في ذلك قراءة النصوص من الصور، الترجمة، والبطاقات التعليمية). فقط ميزات الذكاء الاصطناعي المتقدمة كالمحادثة و"اشرح لي" تحتاج لوجود إنترنت.</p></div>
+<div class="wstep"><p><b>3. احفظ، راجع، واختبر نفسك 🎯:</b> احفظ الكلمات والمصطلحات المهمة بنقرة واحدة، واختبر ذاكرتك في قسم "تحفيظ واختبار" لتثبيت المعلومات قبل الامتحان.</p></div>
+<div class="wact"><button id="startTour" class="p">ابدأ جولة الأزرار السريعة 🚀</button></div>
+</div></div>
+
+<!-- Spotlight tour markup: v2.js will fill #tourTitle/#tourText/#tourCount from [data-tour] attributes, move #tourSpot/#tourTooltip, and toggle .on -->
+<div id="tourOverlay" aria-hidden="true"><div id="tourSpot"></div></div>
+<div id="tourTooltip" role="dialog" aria-live="polite" aria-labelledby="tourTitle" data-side="bottom"><b id="tourTitle"></b><p id="tourText"></p><div class="tour-foot"><span id="tourCount"></span><button id="tourSkip">تخطي</button><button id="tourPrev">السابق</button><button id="tourNext" class="p">التالي</button></div></div>
+
 <script>
 const $=s=>document.querySelector(s),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('mz_'+k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem('mz_'+k,JSON.stringify(v))}catch{}};
@@ -210,5 +305,21 @@ try{localStorage.removeItem('mz_key');localStorage.removeItem('mz_model')}catch{
 const setTheme=l=>{document.body.classList.toggle('light',l);$('#themeBtn').textContent=l?'🌙 داكن':'☀️ فاتح';save('light',l)};
 if(load('light',false))setTheme(true);$('#themeBtn').onclick=()=>setTheme(!document.body.classList.contains('light'));
 demo();verify();
-</script><script src="v2.js"></script></body></html>
-
+</script>
+<script>
+/* Welcome modal: first visit only (mz_welcomed), reopened by #guideBtn. The tour itself starts via the 'mz:tour' event handled in v2.js. */
+(()=>{const w=document.getElementById('welcome'),K='mz_welcomed';
+ const open=()=>{w.classList.add('on');document.getElementById('startTour').focus()};
+ const close=()=>{w.classList.remove('on');try{localStorage.setItem(K,'1')}catch{}};
+ let seen=false;try{seen=!!localStorage.getItem(K)}catch{}
+ if(!seen)open();
+ document.getElementById('guideBtn').onclick=open;
+ document.getElementById('welClose').onclick=close;
+ w.addEventListener('click',e=>{if(e.target===w)close()});
+ addEventListener('keydown',e=>{if(e.key==='Escape'&&w.classList.contains('on'))close()});
+ document.getElementById('startTour').onclick=()=>{close();document.dispatchEvent(new CustomEvent('mz:tour'))};
+})();
+/* PWA: register service worker (sw.js comes in the next step) */
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script>
+<script src="v2.js"></script></body></html>

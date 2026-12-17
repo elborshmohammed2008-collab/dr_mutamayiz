@@ -1,0 +1,21 @@
+{
+  "name": "المتميزون — رفيقك الذكي لدراسة الطب",
+  "short_name": "المتميزون",
+  "description": "ارفع محاضراتك، ترجم المصطلحات الطبية، حلّلها إلى Prefix / Root / Suffix، واختبر نفسك — حتى بدون إنترنت.",
+  "lang": "ar",
+  "dir": "rtl",
+  "id": "/",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#06151c",
+  "theme_color": "#06151c",
+  "categories": ["education", "medical"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
