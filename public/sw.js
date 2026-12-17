@@ -3,14 +3,17 @@
    • Silent precache of the app shell, PDF.js and Google Fonts on the first visit (no prompts, no UI).
    • Tesseract.js (script, worker, WASM core, eng.traineddata) is NOT precached: it is cached the first
      time the user runs image OCR, so the first page load stays fast.
+   • Hugging Face and other jsDelivr files are cached on first use (offline translator).
    • /api/* is never cached (subscription + Gemini need the live server). */
-const V='v5',CORE=`mz-core-${V}`,OCRC='mz-ocr-v1',LIBC='mz-lib-v1';
-const KEEP=[CORE,OCRC,LIBC];
+const V='v7',CORE=`mz-core-${V}`,OCRC='mz-ocr-v1',LIBC='mz-lib-v1';
+const AIC='mz-ai-v1'; /* translation model + runtime: never deleted on update */
+const KEEP=[CORE,OCRC,LIBC,AIC,'transformers-cache'];
 const SHELL=['index.html','v2.js','manifest.json','icon-192.png','icon-512.png','icon.svg','./bg-medical.png'];
 const LIBS=['https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js','https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'];
 const FONTS='https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&family=Inter:wght@400;600&display=swap';
 const isOcr=u=>(u.hostname==='cdn.jsdelivr.net'&&/^\/npm\/(@tesseract\.js-data|tesseract\.js)/.test(u.pathname))||u.hostname==='tessdata.projectnaptha.com';
 const isLib=u=>u.hostname==='cdnjs.cloudflare.com'||u.hostname==='fonts.googleapis.com'||u.hostname==='fonts.gstatic.com';
+const isAi=u=>u.hostname==='huggingface.co'||u.hostname.endsWith('.huggingface.co')||u.hostname.endsWith('.hf.co')||u.hostname==='cdn.jsdelivr.net';
 const ok=r=>r&&(r.ok||r.type==='opaque');
 
 /* Prefer a CORS fetch for third-party hosts (all of ours allow it): cached copies stay small and readable */
@@ -19,7 +22,7 @@ const netFetch=req=>req.mode==='no-cors'&&new URL(req.url).origin!==location.ori
 
 async function cacheFirst(req,name){
   const c=await caches.open(name),hit=await c.match(req);if(hit)return hit;
-  const res=await netFetch(req);if(ok(res))c.put(req,res.clone()).catch(()=>{});return res}
+  const res=await netFetch(req);if(ok(res)&&res.status!==206)c.put(req,res.clone()).catch(()=>{});return res}
 
 async function swr(req,nav){
   const c=await caches.open(CORE),hit=await c.match(req,{ignoreSearch:true});
@@ -53,6 +56,7 @@ self.addEventListener('fetch',e=>{const req=e.request;if(req.method!=='GET')retu
     if(u.pathname.startsWith('/api/')||u.pathname==='/sw.js')return;
     e.respondWith(swr(req,req.mode==='navigate'));return}
   if(isOcr(u))return e.respondWith(cacheFirst(req,OCRC));
+  if(isAi(u)&&!req.headers.has('range'))return e.respondWith(cacheFirst(req,AIC));
   if(isLib(u))return e.respondWith(cacheFirst(req,LIBC))});
 
 self.addEventListener('message',e=>{if(e.data==='SKIP_WAITING')self.skipWaiting()});

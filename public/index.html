@@ -148,7 +148,7 @@ nav{grid-column:1;grid-row:1;flex-direction:column;flex-wrap:nowrap;align-items:
 <div class="reader"><aside class="bar toolbar" role="toolbar" aria-label="أدوات القارئ">
 <div class="grp" data-grp="file" aria-label="الملفات"><label class="btn p ic i-up" data-tour="1" data-tour-title="ارفع محاضرتك" data-tour-text="اختر ملف PDF أو صورة لتبدأ القراءة والترجمة.">ارفع محاضرة PDF أو صورة<input id="file" type="file" accept=".pdf,image/png,image/jpeg" hidden></label></div>
 <div class="grp" id="grpZoom" data-grp="zoom" aria-label="التكبير"></div>
-<div class="grp" data-grp="study" aria-label="الدراسة والذكاء الاصطناعي"><button id="trBtn" class="p ic i-tr" aria-pressed="false" data-tour="3" data-tour-title="ترجمة الصفحة" data-tour-text="ترجم كل أسطر الصفحة إلى العربية فوق النص الأصلي مباشرة.">ترجمة الصفحة بالكامل (مثل كاميرا جوجل)</button><button id="ocr" class="ic i-ocr" data-tour="4" data-tour-title="قراءة النص من الصور" data-tour-text="استخرج النص من الصور والملفات الممسوحة ضوئياً.">تشغيل OCR</button><span id="st"></span></div></aside>
+<div class="grp" data-grp="study" aria-label="الدراسة والذكاء الاصطناعي"><button id="trBtn" class="p ic i-tr" aria-pressed="false" data-tour="3" data-tour-title="ترجمة الصفحة" data-tour-text="ترجم كل أسطر الصفحة إلى العربية فوق النص الأصلي مباشرة.">ترجمة الصفحة بالكامل (مثل كاميرا جوجل)</button><button id="ocr" class="ic i-ocr" data-tour="4" data-tour-title="قراءة النص من الصور" data-tour-text="استخرج النص من الصور والملفات الممسوحة ضوئياً.">تشغيل OCR</button><button id="prepOfflineBtn" type="button">تجهيز العمل أوفلاين 📥</button><span id="st"></span></div></aside>
 <div class="view" id="view"><div class="pager" data-tour="2" data-tour-title="تنقّل بين الصفحات" data-tour-text="السابقة والتالية وعدّاد الصفحات فوق الصفحة مباشرة، لتتصفح بيد واحدة."><button id="prev" class="ic i-prev">السابقة</button><span id="pn">صفحة تجريبية</span><button id="next" class="ic i-next">التالية</button></div>
 <div id="page"></div></div></div></section>
 <section class="tab" data-n="تفكيك المصطلحات"><div class="bar"><button id="delSelT">حذف المحدد</button><button id="delAllT">حذف كل المصطلحات</button></div><div id="terms"></div></section>
@@ -172,6 +172,7 @@ nav{grid-column:1;grid-row:1;flex-direction:column;flex-wrap:nowrap;align-items:
 <div class="wstep"><p><b>1. ارفع محاضراتك وترجم بلمسة واحدة 📄:</b> افتح أي ملف PDF أو صورة لمحاضرتك، وبمجرد الضغط على أي كلمة إنجليزية ستظهر لك ترجمتها الفورية فوقها مباشرة، أو حلّل أي مصطلح طبي إلى (Prefix / Root / Suffix) بضغطة زر.</p></div>
 <div class="wstep"><p><b>2. رفيقك في كل مكان — يعمل بدون إنترنت! 📴:</b> بمجرد فتحك للموقع الآن وأنت متصل بالإنترنت، سيُحفظ التطبيق تلقائياً في متصفحك؛ وفي المرات القادمة سيفتح ويعمل معك بدون نت 100% (بما في ذلك قراءة النصوص من الصور، الترجمة، والبطاقات التعليمية). فقط ميزات الذكاء الاصطناعي المتقدمة كالمحادثة و"اشرح لي" تحتاج لوجود إنترنت.</p></div>
 <div class="wstep"><p><b>3. احفظ، راجع، واختبر نفسك 🎯:</b> احفظ الكلمات والمصطلحات المهمة بنقرة واحدة، واختبر ذاكرتك في قسم "تحفيظ واختبار" لتثبيت المعلومات قبل الامتحان.</p></div>
+<div class="wstep"><p>📥 للعمل أوفلاين 100% على أي محاضرة: اضغط على زر «تجهيز العمل أوفلاين» مرة واحدة وأنت متصل بالإنترنت ليحفظ محرك الترجمة السياقية وقارئ الصور في جهازك للأبد.</p></div>
 <div class="wact"><button id="startTour" class="p">ابدأ جولة الأزرار السريعة 🚀</button></div>
 </div></div>
 
@@ -223,6 +224,7 @@ async function ocr(){const g=gen;if(!canvas)return;$('#ocr').disabled=true;try{s
  for(const{text,box_2d:[y0,x0,y1,x1]}of d.lines)addLine(text,x0*W/1000,y0*H/1000,(x1-x0)*W/1000,(y1-y0)*H/1000*.9);status('اكتمل استخراج النص')}
  catch(e){if(g===gen)status(e.message)}finally{$('#ocr').disabled=false}}
 $('#ocr').onclick=ocr;
+$('#prepOfflineBtn').onclick=()=>toast('زر التجهيز سيعمل بعد تحديث ملف v2.js');
 $('#file').onchange=async e=>{const f=e.target.files[0];if(!f||locked)return;try{
  if(f.type==='application/pdf'){pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;pageNo=1;await render()}
  else{pdf=null;const img=await createImageBitmap(f),W=width(),H=img.height*W/img.width;newPage(W,H).drawImage(img,0,0,W,H);$('#pn').textContent='صورة';ocr()}}catch{status('تعذر فتح الملف')}};
