@@ -165,7 +165,8 @@ document.fonts?.ready.then(()=>{if(canvas===demoCanvas&&!translated)drawDemo()})
  box.addEventListener('touchcancel',()=>st=null);
  /* mouse: drag from blank space; dragging on text still selects it */
  box.addEventListener('mousedown',e=>{if(e.button||e.target.closest('.ln,.tr'))return;e.preventDefault();getSelection().removeAllRanges();begin(e.clientX,e.clientY)});
- addEventListener('mouseup',e=>finish(e.clientX,e.clientY,false))}
+addEventListener('mouseup',e=>finish(e.clientX,e.clientY,false));
+let wt=0;box.addEventListener('wheel',e=>{if(!pdf||e.ctrlKey||Math.abs(e.deltaY)<25||Date.now()-wt<450)return;const r=box.getBoundingClientRect();if(e.deltaY>0&&r.bottom<=innerHeight+8){e.preventDefault();wt=Date.now();hideTip();hideEx();$('#next').click();box.scrollIntoView({block:'start'})}else if(e.deltaY<0&&r.top>=-8){e.preventDefault();wt=Date.now();hideTip();hideEx();$('#prev').click()}},{passive:false})}
 /* ───────── Jump-to-page input (between السابقة and التالية) ───────── */
 {const nx=$('#next');
 if(nx&&!$('#jumpBox')){
