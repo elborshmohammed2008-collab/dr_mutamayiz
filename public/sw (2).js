@@ -3,7 +3,7 @@
    • Tesseract.js (script, worker, WASM core, eng.traineddata) is NOT precached: it is cached the first
      time the user runs image OCR, so the first page load stays fast.
    • /api/* is never cached (subscription + Gemini need the live server). */
-const V='v3',CORE=`mz-core-${V}`,OCRC='mz-ocr-v1',LIBC='mz-lib-v1';
+const V='v4',CORE=`mz-core-${V}`,OCRC='mz-ocr-v1',LIBC='mz-lib-v1';
 const KEEP=[CORE,OCRC,LIBC];
 const SHELL=['index.html','v2.js','manifest.json','icon-192.png','icon-512.png','icon.svg','./bg-medical.png'];
 const LIBS=['https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js','https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'];
