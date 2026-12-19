@@ -297,6 +297,104 @@ $('#tourSkip').onclick=tourEnd;
 document.addEventListener('mz:tour',tourStart);
 addEventListener('keydown',e=>{if(!T.on)return;if(e.key==='Escape')tourEnd();else if(e.key==='ArrowLeft')$('#tourNext').click();else if(e.key==='ArrowRight')$('#tourPrev').click()});
 addEventListener('resize',place);addEventListener('scroll',place,true);
+/* ───────── التحديد المبتكر باللمس والسحب (بدون تظليل متعب) ───────── */
+{
+  const bar = document.querySelector('.grp[data-grp="study"]');
+  if (bar && !$('#selModeBtn')) {
+    let selMode = false, dragging = false, pickedWords = [];
+    const btn = el('button', '', '🖍️ تحديد جملة (سحب)');
+    btn.id = 'selModeBtn';
+    btn.type = 'button';
+    bar.insertBefore(btn, $('#st'));
+
+    const clearMarks = () => {
+      document.querySelectorAll('.w.hl').forEach(x => {
+        x.classList.remove('hl');
+        x.style.background = '';
+        x.style.borderRadius = '';
+      });
+      pickedWords = [];
+    };
+
+    btn.onclick = () => {
+      selMode = !selMode;
+      btn.classList.toggle('p', selMode);
+      btn.textContent = selMode ? '✅ وضع التحديد مفعّل (اسحب على الكلمات)' : '🖍️ تحديد جملة (سحب)';
+      $('#page').style.touchAction = selMode ? 'none' : '';
+      $('#page').style.userSelect = selMode ? 'none' : '';
+      clearMarks();
+      hideTip();
+      hideEx();
+      if (selMode) toast('مرّر إصبعك أو الماوس فوق الكلمات لترجمة الجملة كاملة');
+    };
+
+    const markWord = (target) => {
+      const w = target?.closest?.('.w');
+      if (!w || !$('#page').contains(w) || pickedWords.includes(w)) return;
+      pickedWords.push(w);
+      w.classList.add('hl');
+      w.style.background = 'rgba(250, 204, 21, 0.45)';
+      w.style.borderRadius = '4px';
+    };
+
+    const finishSelection = async () => {
+      if (!dragging) return;
+      dragging = false;
+      if (pickedWords.length < 2) return clearMarks();
+
+      const sentence = pickedWords.map(w => w.textContent.trim()).join(' ').replace(/\s+([.,;:!?])/g, '$1');
+      const anchorWord = pickedWords[Math.floor(pickedWords.length / 2)];
+      picked = sentence;
+
+      $('#tip').style.maxWidth = 'min(440px, 92vw)';
+      showTip(anchorWord, { word: 'ترجمة الجملة المحددة', ar: 'جارٍ ترجمة الجملة…' });
+
+      const exBtn = $('#ex');
+      exBtn.style.display = 'block';
+      stick(exBtn, anchorWord.getBoundingClientRect(), false);
+
+      try {
+        let ar = '';
+        if (navigator.onLine) {
+          ar = (await ask('Translate this medical English sentence into clear, accurate Arabic. Return ONLY the Arabic translation without quotes or notes:\n' + sentence)).trim();
+        } else if (load(FLAG, false)) {
+          const tr = await getEngine();
+          ar = await tr(sentence);
+        } else {
+          ar = 'اضغط «تجهيز العمل أوفلاين» وأنت متصل لتعمل ترجمة الجمل بدون إنترنت';
+        }
+        showTip(anchorWord, { word: 'ترجمة الجملة المحددة', ar });
+      } catch (e) {
+        showTip(anchorWord, { word: 'ترجمة الجملة المحددة', ar: e.message || 'تعذرت الترجمة' });
+      }
+      setTimeout(clearMarks, 1500);
+    };
+
+    const pg = $('#page');
+    pg.addEventListener('pointerdown', (e) => {
+      if (!selMode) return;
+      e.preventDefault();
+      e.stopPropagation();
+      clearMarks();
+      dragging = true;
+      markWord(e.target);
+    }, true);
+
+    pg.addEventListener('pointermove', (e) => {
+      if (!selMode || !dragging) return;
+      e.preventDefault();
+      const under = document.elementFromPoint(e.clientX, e.clientY);
+      markWord(under);
+    }, true);
+
+    addEventListener('pointerup', finishSelection);
+    addEventListener('pointercancel', finishSelection);
+
+    pg.addEventListener('click', (e) => {
+      if (selMode) { e.preventDefault(); e.stopPropagation(); }
+    }, true);
+  }
+}
 
 window.verify();
 })();
