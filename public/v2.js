@@ -59,14 +59,36 @@ window.ocr=async function(){const g=gen;if(!canvas)return;const btn=$('#ocr');bt
  try{
   if(!navigator.onLine&&!load('ocrReady',false))throw Error('قراءة النص من الصور تحتاج اتصالاً بالإنترنت مرة واحدة فقط لتحميل ملفاتها، وبعدها تعمل بدون إنترنت');
   status('جارٍ تجهيز قارئ النصوص…');
-  const w=await getWorker();if(g!==gen)return;
-  progCb=p=>{if(g===gen)status(`جارٍ استخراج النص… ${Math.round(p*100)}%`)};
-  const{data}=await w.recognize(canvas);progCb=null;if(g!==gen)return;
-  if(!Array.isArray(data.lines))throw Error('تعذر استخراج النص من هذه الصورة');
-  save('ocrReady',true);
-  const k=parseFloat(canvas.style.width)/canvas.width;
-  document.querySelectorAll('.ln,.tr').forEach(e=>e.remove());lines=[];translated=false;$('#trBtn').setAttribute('aria-pressed',false);
-for(const w of(data.words||[])){const t=w.text.replace(/\s+/g,' ').trim();if(t.length<1||w.confidence<5)continue;const b=w.bbox;addLine(t,b.x0*k,b.y0*k,(b.x1-b.x0)*k,(b.y1-b.y0)*k*.9)}
+const w=await getWorker();if(g!==gen)return;
+await w.setParameters({tessedit_pageseg_mode:'11'});
+progCb=p=>{if(g===gen)status(`جارٍ استخراج النص… ${Math.round(p*100)}%`)};
+const{data}=await w.recognize(canvas,{},{blocks:true});progCb=null;if(g!==gen)return;
+const rawWords=(data.words||(data.blocks||[]).flatMap(b=>b.paragraphs.flatMap(p=>p.lines.flatMap(l=>l.words))))
+  .map(wd=>({t:wd.text.replace(/\s+/g,' ').trim(),c:wd.confidence,b:wd.bbox}))
+  .filter(wd=>wd.t.length>=1&&wd.c>=10);
+if(!rawWords.length)throw Error('لم يُعثر على نص في هذه الصورة');
+save('ocrReady',true);
+const k=parseFloat(canvas.style.width)/canvas.width;
+document.querySelectorAll('.ln,.tr').forEach(e=>e.remove());lines=[];translated=false;$('#trBtn').setAttribute('aria-pressed',false);
+rawWords.sort((a,b)=>Math.abs(a.b.y0-b.b.y0)<12?a.b.x0-b.b.x0:a.b.y0-b.b.y0);
+const groups=[];
+for(const wd of rawWords){
+  const h=wd.b.y1-wd.b.y0,cy=(wd.b.y0+wd.b.y1)/2;
+  let grp=groups.find(g=>Math.abs(cy-g.cy)<Math.max(h,g.h)*0.65 && wd.b.x0>=g.x1-5 && (wd.b.x0-g.x1)<Math.max(h,g.h)*2.5);
+  if(grp){grp.words.push(wd);grp.x1=Math.max(grp.x1,wd.b.x1);grp.y0=Math.min(grp.y0,wd.b.y0);grp.y1=Math.max(grp.y1,wd.b.y1);grp.h=grp.y1-grp.y0;grp.cy=(grp.y0+grp.y1)/2;}
+  else groups.push({words:[wd],x0:wd.b.x0,y0:wd.b.y0,x1:wd.b.x1,y1:wd.b.y1,h,cy});
+}
+for(const grp of groups){
+  const fullTxt=grp.words.map(x=>x.t).join(' ');
+  lines.push({text:fullTxt,x:grp.x0*k,y:grp.y0*k,w:(grp.x1-grp.x0)*k,h:grp.h*k*0.9});
+  for(const wd of grp.words){
+    const s=el('span','ln');
+    s.style.cssText=`left:${wd.b.x0*k}px;top:${wd.b.y0*k}px;font-size:${(wd.b.y1-wd.b.y0)*k*0.9}px;width:${(wd.b.x1-wd.b.x0)*k}px`;
+    s.append(/[A-Za-z0-9]/.test(wd.t)?el('span','w',wd.t):wd.t);
+    $('#page').append(s);
+  }
+}
+
   status(lines.length?'اكتمل استخراج النص':'لم يُعثر على نص في هذه الصورة')}
  catch(e){progCb=null;if(g===gen)status(e.message)}
  finally{btn.disabled=false}};
@@ -297,7 +319,29 @@ $('#tourSkip').onclick=tourEnd;
 document.addEventListener('mz:tour',tourStart);
 addEventListener('keydown',e=>{if(!T.on)return;if(e.key==='Escape')tourEnd();else if(e.key==='ArrowLeft')$('#tourNext').click();else if(e.key==='ArrowRight')$('#tourPrev').click()});
 addEventListener('resize',place);addEventListener('scroll',place,true);
-/* ───────── التحديد المبتكر باللمس والسحب (بدون تظليل متعب) ───────── */
+/* ───────── ترجمة أوفلاين فورية (بدون سحب نت) + تحديد الجمل والأرقام بالسحب ───────── */
+window.lookup = async function(t) {
+  const word = t.textContent.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g, '');
+  if (!word) return;
+  cur = word; say(word);
+  const same = w => w.word.toLowerCase() === word.toLowerCase(), old = words.find(same);
+  if (old) { delete old.hideW; delete old.hideT; save('words', words); return showTip(t, old); }
+  showTip(t, { word });
+  try {
+    let o = await localLookup(word);
+    if (!o && load(FLAG, false)) {
+      const tr = await getEngine();
+      const ar = await tr(word);
+      o = { word, en: '', ar, prefix: '', root: '', suffix: '' };
+    }
+    if (!o) o = { word, en: '', ar: 'اضغط «تجهيز العمل أوفلاين» مرة واحدة لتعمل الترجمة بدون نت', prefix: '', root: '', suffix: '' };
+    if (cur === word) showTip(t, o);
+    words = [o, ...words.filter(w => !same(w))]; save('words', words);
+  } catch (e) {
+    if (cur === word) showTip(t, { word, ar: 'اضغط «تجهيز العمل أوفلاين» مرة واحدة' });
+  }
+};
+
 {
   const bar = document.querySelector('.grp[data-grp="study"]');
   if (bar && !$('#selModeBtn')) {
@@ -306,6 +350,8 @@ addEventListener('resize',place);addEventListener('scroll',place,true);
     btn.id = 'selModeBtn';
     btn.type = 'button';
     bar.insertBefore(btn, $('#st'));
+
+    const cleanMath = s => s.replace(/\$/g, '').replace(/\^\{([^}]+)\}/g, '$1').replace(/_\{([^}]+)\}/g, '$1');
 
     const clearMarks = () => {
       document.querySelectorAll('.w.hl').forEach(x => {
@@ -325,7 +371,7 @@ addEventListener('resize',place);addEventListener('scroll',place,true);
       clearMarks();
       hideTip();
       hideEx();
-      if (selMode) toast('مرّر إصبعك أو الماوس فوق الكلمات لترجمة الجملة كاملة');
+      if (selMode) toast('مرّر إصبعك أو الماوس فوق الكلمات والأرقام لترجمة الجملة فوراً');
     };
 
     const markWord = (target) => {
@@ -347,7 +393,7 @@ addEventListener('resize',place);addEventListener('scroll',place,true);
       picked = sentence;
 
       $('#tip').style.maxWidth = 'min(440px, 92vw)';
-      showTip(anchorWord, { word: 'ترجمة الجملة المحددة', ar: 'جارٍ ترجمة الجملة…' });
+      showTip(anchorWord, { word: 'ترجمة الجملة المحددة', ar: 'جارٍ الترجمة…' });
 
       const exBtn = $('#ex');
       exBtn.style.display = 'block';
@@ -355,19 +401,19 @@ addEventListener('resize',place);addEventListener('scroll',place,true);
 
       try {
         let ar = '';
-        if (navigator.onLine) {
-          ar = (await ask('Translate this medical English sentence into clear, accurate Arabic. Return ONLY the Arabic translation without quotes or notes:\n' + sentence)).trim();
-        } else if (load(FLAG, false)) {
+        if (load(FLAG, false)) {
           const tr = await getEngine();
-          ar = await tr(sentence);
+          ar = cleanMath(await tr(sentence));
+        } else if (navigator.onLine) {
+          ar = cleanMath((await ask('Translate this medical/scientific English sentence into clear Arabic. Keep chemical symbols and numbers as plain text (like Zn2+ or d-d), NEVER use LaTeX or $ signs. Return ONLY the Arabic translation:\n' + sentence)).trim());
         } else {
-          ar = 'اضغط «تجهيز العمل أوفلاين» وأنت متصل لتعمل ترجمة الجمل بدون إنترنت';
+          ar = 'اضغط «تجهيز العمل أوفلاين» وأنت متصل مرة واحدة لتعمل الترجمة الفورية بدون نت';
         }
         showTip(anchorWord, { word: 'ترجمة الجملة المحددة', ar });
       } catch (e) {
         showTip(anchorWord, { word: 'ترجمة الجملة المحددة', ar: e.message || 'تعذرت الترجمة' });
       }
-      setTimeout(clearMarks, 1500);
+      setTimeout(clearMarks, 1200);
     };
 
     const pg = $('#page');
@@ -395,6 +441,7 @@ addEventListener('resize',place);addEventListener('scroll',place,true);
     }, true);
   }
 }
+
 
 window.verify();
 })();
