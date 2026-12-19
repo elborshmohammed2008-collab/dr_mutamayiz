@@ -66,7 +66,7 @@ window.ocr=async function(){const g=gen;if(!canvas)return;const btn=$('#ocr');bt
   save('ocrReady',true);
   const k=parseFloat(canvas.style.width)/canvas.width;
   document.querySelectorAll('.ln,.tr').forEach(e=>e.remove());lines=[];translated=false;$('#trBtn').setAttribute('aria-pressed',false);
-  for(const l of data.lines){const t=l.text.replace(/\s+/g,' ').trim();if(t.length<2||l.confidence<35)continue;const b=l.bbox;addLine(t,b.x0*k,b.y0*k,(b.x1-b.x0)*k,(b.y1-b.y0)*k*.9)}
+for(const w of(data.words||[])){const t=w.text.replace(/\s+/g,' ').trim();if(t.length<1||w.confidence<5)continue;const b=w.bbox;addLine(t,b.x0*k,b.y0*k,(b.x1-b.x0)*k,(b.y1-b.y0)*k*.9)}
   status(lines.length?'اكتمل استخراج النص':'لم يُعثر على نص في هذه الصورة')}
  catch(e){progCb=null;if(g===gen)status(e.message)}
  finally{btn.disabled=false}};
