@@ -205,9 +205,17 @@ function newPage(w,h){gen++;lines=[];translated=false;$('#trBtn').setAttribute('
  canvas=el('canvas');const d=Math.max(2,devicePixelRatio||1);canvas.width=w*d;canvas.height=h*d;canvas.style.cssText=`width:${w}px;height:${h}px;display:block`;
  const c=canvas.getContext('2d');c.scale(d,d);c.fillStyle='#fff';c.fillRect(0,0,w,h);$('#page').replaceChildren(canvas);return c}
 const width=()=>Math.min(($('#view').clientWidth||$('main').clientWidth-20),860);
-function addLine(text,x,y,w,h){if(!text.trim())return;const s=el('span','ln');s.style.cssText=`left:${x}px;top:${y}px;font-size:${h}px`;
- for(const part of text.split(/(\s+)/))s.append(/[A-Za-z]/.test(part)?el('span','w',part):part);s.append(' ');$('#page').append(s);
- if(s.offsetWidth)s.style.transform=`scaleX(${w/(s.offsetWidth-h*.25)})`;lines.push({text,x,y,w,h})}
+function addLine(txt, left, top, width, height) {
+  if (!txt.trim()) return;
+  const lineEl = el('span', 'ln');
+  lineEl.style.cssText = `left:${left}px;top:${top}px;font-size:${height}px;width:${width}px;display:inline-flex;justify-content:space-between;align-items:center`;
+  txt.trim().split(/\s+/).forEach(token => {
+    lineEl.append(/[A-Za-z]/.test(token) ? el('span', 'w', token) : token);
+  });
+  $('#page').append(lineEl);
+  lines.push({ text: txt, x: left, y: top, w: width, h: height });
+}
+
 function demo(){const W=width(),c=newPage(W,330),f=Math.max(11,W/42);
  ['Cardiology Lecture 1','Tachycardia is a heart rate above 100 beats per minute.','Hepatomegaly means enlargement of the liver.','Myocarditis is inflammation of the heart muscle.','Hypoglycemia causes sweating and confusion.','The electrocardiogram records electrical activity.'].forEach((t,i)=>{c.font=`${i?400:600} ${f}px Inter,sans-serif`;c.fillStyle='#0f172a';const y=24+i*48;c.fillText(t,16,y+f*.85);addLine(t,16,y,c.measureText(t).width,f)})}
 async function render(){const p=await pdf.getPage(pageNo),W=width(),v=p.getViewport({scale:W/p.getViewport({scale:1}).width}),c=newPage(v.width,v.height),g=gen;
