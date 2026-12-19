@@ -26,6 +26,10 @@ main{max-width:900px;margin:auto;padding:0 10px 60px}.tab{display:none}.tab.on{d
 .en{direction:ltr;font-family:Inter,sans-serif}
 #tip{position:fixed;z-index:30;display:none;background:#12213b;border:1px solid var(--cy);border-radius:10px;padding:8px 12px;max-width:280px}
 #prog{height:3px;background:var(--te);margin-top:6px}
+.tk{white-space:pre}
+#tip .tipop{display:flex;align-items:center;gap:6px;margin-top:8px;direction:ltr}
+#tip .tipop input{flex:1;min-width:0;width:100%;padding:0;margin:0;height:16px;border:0;background:transparent;accent-color:var(--te);cursor:pointer}
+body.offline #ex{display:none!important}
 #ex{position:fixed;z-index:25;display:none}
 #drawer{position:fixed;z-index:40;top:0;bottom:0;left:0;width:min(420px,100%);max-width:95vw;min-width:280px;background:var(--card);border-inline-end:1px solid var(--cy);display:flex;flex-direction:column;transform:translateX(-101%);transition:.25s}#drResize{position:absolute;top:0;bottom:0;right:0;width:8px;cursor:ew-resize;background:transparent}#drResize:hover{background:#0ea5e955}
 #drawer.on{transform:none}#msgs{flex:1;overflow:auto;padding:10px}.m{white-space:pre-wrap;background:var(--bg);border-radius:10px;padding:8px 12px;margin:6px 0}.m.user{border:1px solid var(--te)}
@@ -209,8 +213,20 @@ function addLine(txt, left, top, width, height) {
   if (!txt.trim()) return;
   const lineEl = el('span', 'ln');
   lineEl.style.cssText = `left:${left}px;top:${top}px;font-size:${height}px;width:${width}px;display:inline-flex;justify-content:space-between;align-items:center`;
+  /* كل كلمة/رقم/رمز علمي ([A-Za-z0-9] مع - . / + الداخلية) => عنصر .w مستقل؛ وعلامات الترقيم تبقى نصاً عادياً داخل غلاف .tk
+     (الغلاف عنصر flex واحد لكل رمز، فلا تتغير المسافات ولا تحدث إزاحة) */
+  const WRE = /[A-Za-z0-9]+(?:[-'\u2019.\/][A-Za-z0-9]+)*\+{0,3}/g;
   txt.trim().split(/\s+/).forEach(token => {
-    lineEl.append(/[A-Za-z]/.test(token) ? el('span', 'w', token) : token);
+    const tk = el('span', 'tk');
+    let last = 0, m;
+    WRE.lastIndex = 0;
+    while ((m = WRE.exec(token))) {
+      if (m.index > last) tk.append(token.slice(last, m.index));
+      tk.append(el('span', 'w', m[0]));
+      last = m.index + m[0].length;
+    }
+    if (last < token.length) tk.append(token.slice(last));
+    lineEl.append(tk);
   });
   $('#page').append(lineEl);
   lines.push({ text: txt, x: left, y: top, w: width, h: height });
@@ -252,6 +268,13 @@ $('#trBtn').onclick=async()=>{translated=!translated;$('#trBtn').setAttribute('a
 /* الكلمات */
 function partsEl(o){const d=el('div','parts');for(const[n,v]of[['Prefix',o.prefix],['Root',o.root],['Suffix',o.suffix]])if(v){const r=el('div');r.append(el('b','',n+': '),el('bdi','',v));d.append(r)}return d}
 function say(t,l='en-US',end){if(!window.speechSynthesis)return end?.();speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang=l;u.onend=end;speechSynthesis.speak(u)}
+let tipOp=(v=>isFinite(v)?Math.min(1,Math.max(.3,v)):1)(+load('tipOp',1));
+const tipRange=(()=>{const w=el('div','tipop'),s=el('input');s.type='range';s.min='0.3';s.max='1';s.step='0.05';s.value=tipOp;
+ s.title=s.ariaLabel='شفافية مربع الترجمة';
+ s.oninput=()=>{tipOp=Math.min(1,Math.max(.3,+s.value));$('#tip').style.opacity=tipOp;save('tipOp',tipOp)};
+ ['pointerdown','click'].forEach(ev=>s.addEventListener(ev,e=>e.stopPropagation()));
+ w.append(s);return w})();
+$('#tip').style.opacity=tipOp;
 let tipT,anchor,exRange;function hideTip(){$('#tip').style.display='none';anchor=null;clearTimeout(tipT)}
 function hideEx(){$('#ex').style.display='none';exRange=null}
 /* Keep floating boxes attached to their text through zoom, scroll and resize */
@@ -262,10 +285,10 @@ function reanchor(){if(anchor){if(anchor.isConnected)stick($('#tip'),anchor.getB
  if(exRange){const r=[...exRange.getClientRects()].pop();if(r)stick($('#ex'),r);else hideEx()}}
 addEventListener('resize',reanchor);new ResizeObserver(reanchor).observe($('#tip'));
 function showTip(t,o){const tip=$('#tip'),d=+$('#dur').value;if(d<0||!t.isConnected)return hideTip();clearTimeout(tipT);anchor=t;
- const x=el('button','','×');x.onclick=hideTip;tip.replaceChildren(el('b','en',o.word),' ',x);if(o.en)tip.append(el('div','en',o.en));tip.append(el('div','',o.ar||'جارٍ الترجمة…'),partsEl(o));tip.style.display='block';
+ const x=el('button','','×');x.onclick=hideTip;tip.replaceChildren(el('b','en',o.word),' ',x);if(o.en)tip.append(el('div','en',o.en));tip.append(el('div','',o.ar||'جارٍ الترجمة…'),partsEl(o),tipRange);tip.style.opacity=tipOp;tip.style.display='block';
  if(d&&o.ar){const bar=el('div');bar.id='prog';tip.append(bar);bar.animate([{width:'100%'},{width:0}],d*1000);tipT=setTimeout(hideTip,d*1000)}
  reanchor()}
-let cur;async function lookup(t){const word=t.textContent.replace(/^[^A-Za-z]+|[^A-Za-z]+$/g,'');if(!word)return;cur=word;say(word);
+let cur;async function lookup(t){const word=t.textContent.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9+]+$/g,'');if(!word||!/[A-Za-z]/.test(word))return;cur=word;say(word);
  const same=w=>w.word.toLowerCase()===word.toLowerCase(),old=words.find(same);
  if(old){delete old.hideW;delete old.hideT;save('words',words)}
  if(old?.ar&&old.en!=null)return showTip(t,old);
@@ -290,7 +313,8 @@ for(const[id,box,flag,all,what]of[['W','#wlist','hideW',wordList,'الكلمات
 /* التحديد */
 $('#page').onclick=e=>{if(String(getSelection()).trim())return;if(e.target.classList.contains('w'))lookup(e.target)};
 let picked='';document.addEventListener('pointerup',()=>setTimeout(()=>{const s=getSelection(),t=String(s).trim();if(!s.rangeCount||!$('#page').contains(s.anchorNode)||!/\s/.test(t))return;
- picked=t;navigator.clipboard?.writeText(t).then(()=>toast('تم نسخ النص'),()=>{});exRange=s.getRangeAt(0).cloneRange();$('#ex').style.display='block';reanchor()},10));
+ picked=t;navigator.clipboard?.writeText(t).then(()=>toast('تم نسخ النص'),()=>{});if(!navigator.onLine)return;exRange=s.getRangeAt(0).cloneRange();$('#ex').style.display='block';reanchor()},10));
+const syncNet=()=>{document.body.classList.toggle('offline',!navigator.onLine);if(!navigator.onLine)hideEx()};syncNet();addEventListener('online',syncNet);addEventListener('offline',syncNet);
 addEventListener('scroll',reanchor,true);
 
 /* المحادثة */

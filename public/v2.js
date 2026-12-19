@@ -61,32 +61,63 @@ window.ocr=async function(){const g=gen;if(!canvas)return;const btn=$('#ocr');bt
   status('جارٍ تجهيز قارئ النصوص…');
 const w=await getWorker();if(g!==gen)return;
 await w.setParameters({tessedit_pageseg_mode:'11'});
+try{await w.setParameters({preserve_interword_spaces:'1'})}catch{}
 progCb=p=>{if(g===gen)status(`جارٍ استخراج النص… ${Math.round(p*100)}%`)};
 const{data}=await w.recognize(canvas,{},{blocks:true});progCb=null;if(g!==gen)return;
+/* كلمات خام: الأرقام والرموز العلمية (± → ° % µ …) تُقبل أيضاً، مع إسقاط الشوائب الصغيرة */
+const noAlnum=t=>!/[A-Za-z0-9]/.test(t);
 const rawWords=(data.words||(data.blocks||[]).flatMap(b=>b.paragraphs.flatMap(p=>p.lines.flatMap(l=>l.words))))
-  .map(wd=>({t:wd.text.replace(/\s+/g,' ').trim(),c:wd.confidence,b:wd.bbox}))
-  .filter(wd=>wd.t.length>=1&&wd.c>=10);
+  .map(wd=>({t:String(wd.text||'').replace(/\s+/g,' ').trim(),c:wd.confidence,b:wd.bbox}))
+  .filter(wd=>wd.t&&wd.b&&(noAlnum(wd.t)?(wd.c>=40&&!/^[|_`~]+$/.test(wd.t)):wd.c>=10))
+  .map(wd=>({t:wd.t,x0:wd.b.x0,y0:wd.b.y0,x1:wd.b.x1,y1:wd.b.y1,h:Math.max(1,wd.b.y1-wd.b.y0),cy:(wd.b.y0+wd.b.y1)/2}));
 if(!rawWords.length)throw Error('لم يُعثر على نص في هذه الصورة');
 save('ocrReady',true);
 const k=parseFloat(canvas.style.width)/canvas.width;
 document.querySelectorAll('.ln,.tr').forEach(e=>e.remove());lines=[];translated=false;$('#trBtn').setAttribute('aria-pressed',false);
-rawWords.sort((a,b)=>Math.abs(a.b.y0-b.b.y0)<12?a.b.x0-b.b.x0:a.b.y0-b.b.y0);
-const groups=[];
-for(const wd of rawWords){
-  const h=wd.b.y1-wd.b.y0,cy=(wd.b.y0+wd.b.y1)/2;
-  let grp=groups.find(g=>Math.abs(cy-g.cy)<Math.max(h,g.h)*0.65 && wd.b.x0>=g.x1-5 && (wd.b.x0-g.x1)<Math.max(h,g.h)*2.5);
-  if(grp){grp.words.push(wd);grp.x1=Math.max(grp.x1,wd.b.x1);grp.y0=Math.min(grp.y0,wd.b.y0);grp.y1=Math.max(grp.y1,wd.b.y1);grp.h=grp.y1-grp.y0;grp.cy=(grp.y0+grp.y1)/2;}
-  else groups.push({words:[wd],x0:wd.b.x0,y0:wd.b.y0,x1:wd.b.x1,y1:wd.b.y1,h,cy});
+const med=a=>{const s=[...a].sort((x,y)=>x-y);return s[s.length>>1]||10};
+const mh=med(rawWords.map(x=>x.h));
+/* 1) صفوف أفقية: تجميع بالمركز العمودي (الكلمات مرتبة بـ cy فيكفي مقارنة آخر صف) */
+const rows=[];
+for(const wd of rawWords.sort((a,b)=>a.cy-b.cy)){
+  const r=rows[rows.length-1];
+  if(r&&Math.abs(wd.cy-r.cy)<=Math.max(wd.h,r.h)*.5){r.w.push(wd);r.sum+=wd.cy;r.cy=r.sum/r.w.length;r.h=Math.max(r.h,wd.h)}
+  else rows.push({w:[wd],sum:wd.cy,cy:wd.cy,h:wd.h});
 }
-for(const grp of groups){
-  const fullTxt=grp.words.map(x=>x.t).join(' ');
-  lines.push({text:fullTxt,x:grp.x0*k,y:grp.y0*k,w:(grp.x1-grp.x0)*k,h:grp.h*k*0.9});
-  for(const wd of grp.words){
-    const s=el('span','ln');
-    s.style.cssText=`left:${wd.b.x0*k}px;top:${wd.b.y0*k}px;font-size:${(wd.b.y1-wd.b.y0)*k*0.9}px;width:${(wd.b.x1-wd.b.x0)*k}px`;
-    s.append(/[A-Za-z0-9]/.test(wd.t)?el('span','w',wd.t):wd.t);
-    $('#page').append(s);
+/* 2) كل صف يُقسَّم عند الفراغات الأفقية الواسعة (أعمدة/فقرات متباعدة) فلا تختلط ببعضها */
+const frags=[];
+for(const r of rows){
+  r.w.sort((a,b)=>a.x0-b.x0);
+  const thr=Math.max(mh,med(r.w.map(x=>x.h)))*1.8;
+  let seg=[r.w[0]],end=r.w[0].x1;
+  const push=()=>frags.push({w:seg,x0:Math.min(...seg.map(x=>x.x0)),x1:Math.max(...seg.map(x=>x.x1)),y0:Math.min(...seg.map(x=>x.y0)),y1:Math.max(...seg.map(x=>x.y1))});
+  for(let i=1;i<r.w.length;i++){const q=r.w[i];if(q.x0-end>thr){push();seg=[q];end=q.x1}else{seg.push(q);end=Math.max(end,q.x1)}}
+  push();
+}
+/* 3) ترتيب القراءة: عمود بعد عمود (من اليسار)، والأسطر العريضة (عناوين) تفصل بين المقاطع */
+const span=Math.max(...frags.map(f=>f.x1))-Math.min(...frags.map(f=>f.x0));
+const order=[];let band=[];
+const flush=()=>{if(!band.length)return;const cols=[];
+  for(const f of band.sort((a,b)=>a.x0-b.x0)){
+    const c=cols.find(c=>Math.min(c.x1,f.x1)-Math.max(c.x0,f.x0)>.4*Math.min(c.x1-c.x0,f.x1-f.x0));
+    if(c){c.f.push(f);c.x0=Math.min(c.x0,f.x0);c.x1=Math.max(c.x1,f.x1)}else cols.push({x0:f.x0,x1:f.x1,f:[f]});
   }
+  cols.sort((a,b)=>a.x0-b.x0).forEach(c=>c.f.sort((a,b)=>a.y0-b.y0).forEach(f=>order.push(f)));band=[]};
+for(const f of frags.sort((a,b)=>a.y0-b.y0||a.x0-b.x0)){if(f.w.length>1&&f.x1-f.x0>span*.62){flush();order.push(f)}else band.push(f)}
+flush();
+/* 4) عنصر .ln واحد لكل مقطع (يطابق مصفوفة lines فيعمل سياق الجملة)، وكل كلمة/رقم/رمز .w بمكانه الدقيق */
+for(const f of order){
+  const fx=f.x0*k,fy=f.y0*k;
+  lines.push({text:f.w.map(x=>x.t).join(' '),x:fx,y:fy,w:(f.x1-f.x0)*k,h:(f.y1-f.y0)*k*.9});
+  const ln=el('span','ln');
+  ln.style.cssText=`left:${fx}px;top:${fy}px;width:${(f.x1-f.x0)*k}px;height:${(f.y1-f.y0)*k}px;display:flex;align-items:flex-start`;
+  let end=f.x0;
+  f.w.forEach((wd,i)=>{
+    if(i)ln.append(' ');
+    const s=el('span','w',wd.t);
+    s.style.cssText=`flex:none;width:${(wd.x1-wd.x0)*k}px;height:${wd.h*k}px;margin-left:${(wd.x0-end)*k}px;margin-top:${(wd.y0-f.y0)*k}px;font-size:${wd.h*k*.9}px`;
+    end=wd.x1;ln.append(s);
+  });
+  $('#page').append(ln);
 }
 
   status(lines.length?'اكتمل استخراج النص':'لم يُعثر على نص في هذه الصورة')}
@@ -183,7 +214,7 @@ function context(t){const ln=t.closest('.ln'),i=[...document.querySelectorAll('#
  const end=s=>/[.!?؟:]\s*$/.test(s),low=s=>/^\s*[a-z(,]/.test(s);
  let a=i,b=i;while(a>0&&i-a<3&&low(lines[a].text)&&!end(lines[a-1].text))a--;
  while(b<lines.length-1&&b-i<3&&!end(lines[b].text)&&low(lines[b+1].text))b++;
- let at=0;for(const n of ln.childNodes){if(n===t)break;at+=n.textContent.length}
+ let at=0;for(const n of ln.childNodes){if(n===t)break;if(n.contains?.(t)){for(const m of n.childNodes){if(m===t)break;at+=m.textContent.length}break}at+=n.textContent.length+(n.classList?.contains('tk')?1:0)}
  for(let k=a;k<i;k++)at+=lines[k].text.length+1;
  const all=lines.slice(a,b+1).map(l=>l.text).join(' ');let from=0;
  for(const m of all.matchAll(/[.!?]\s+/g)){const cut=m.index+m[0].length;if(cut<=at)from=cut;else return{text:all.slice(from,m.index+1),at:at-from}}
@@ -201,7 +232,8 @@ async function contextual(word,c){const tr=await getEngine();
 function tip(t,o,sentence){showTip(t,o);if(sentence&&$('#tip').style.display==='block'){const d=el('div','',sentence);d.dir='rtl';d.style.cssText='font-size:12px;opacity:.75;max-width:300px;margin-top:6px';$('#tip').append(d);reanchor()}}
 
 window.lookup=async function(t){
- const word=t.textContent.replace(/^[^A-Za-z]+|[^A-Za-z]+$/g,'');if(!word)return;cur=word;say(word);
+ $('#tip').style.maxWidth='';
+ const word=t.textContent.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9+]+$/g,'');if(!word||!/[A-Za-z]/.test(word))return;cur=word;say(word);
  const c=context(t),same=w=>w.word.toLowerCase()===word.toLowerCase(),old=words.find(same),loc=localLookup(word),med=!!loc?.med;
  const keep=o=>{words=[o,...words.filter(w=>!same(w))];save('words',words)};
  if(old){delete old.hideW;delete old.hideT;save('words',words)}
@@ -319,129 +351,81 @@ $('#tourSkip').onclick=tourEnd;
 document.addEventListener('mz:tour',tourStart);
 addEventListener('keydown',e=>{if(!T.on)return;if(e.key==='Escape')tourEnd();else if(e.key==='ArrowLeft')$('#tourNext').click();else if(e.key==='ArrowRight')$('#tourPrev').click()});
 addEventListener('resize',place);addEventListener('scroll',place,true);
-/* ───────── ترجمة أوفلاين فورية (بدون سحب نت) + تحديد الجمل والأرقام بالسحب ───────── */
-window.lookup = async function(t) {
-  const word = t.textContent.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g, '');
-  if (!word) return;
-  cur = word; say(word);
-  const same = w => w.word.toLowerCase() === word.toLowerCase(), old = words.find(same);
-  if (old) { delete old.hideW; delete old.hideT; save('words', words); return showTip(t, old); }
-  showTip(t, { word });
-  try {
-    let o = await localLookup(word);
-    if (!o && load(FLAG, false)) {
-      const tr = await getEngine();
-      const ar = await tr(word);
-      o = { word, en: '', ar, prefix: '', root: '', suffix: '' };
-    }
-    if (!o) o = { word, en: '', ar: 'اضغط «تجهيز العمل أوفلاين» مرة واحدة لتعمل الترجمة بدون نت', prefix: '', root: '', suffix: '' };
-    if (cur === word) showTip(t, o);
-    words = [o, ...words.filter(w => !same(w))]; save('words', words);
-  } catch (e) {
-    if (cur === word) showTip(t, { word, ar: 'اضغط «تجهيز العمل أوفلاين» مرة واحدة' });
-  }
-};
-
+/* ───────── تحديد جملة بالتحديد العادي (بدون أزرار): ترتيب LTR + نطق + ترجمة فورية ───────── */
 {
-  const bar = document.querySelector('.grp[data-grp="study"]');
-  if (bar && !$('#selModeBtn')) {
-    let selMode = false, dragging = false, pickedWords = [];
-    const btn = el('button', '', '🖍️ تحديد جملة (سحب)');
-    btn.id = 'selModeBtn';
-    btn.type = 'button';
-    bar.insertBefore(btn, $('#st'));
+  const pg = $('#page');
+  let down = false, tm = 0, last = '', run = 0;
 
-    const cleanMath = s => s.replace(/\$/g, '').replace(/\^\{([^}]+)\}/g, '$1').replace(/_\{([^}]+)\}/g, '$1');
+  /* تنظيف $ وصيغ LaTeX من النص (قبل النطق والترجمة وبعد الترجمة) */
+  const SYM = {alpha:'α',beta:'β',gamma:'γ',delta:'δ',Delta:'Δ',epsilon:'ε',theta:'θ',lambda:'λ',mu:'µ',pi:'π',sigma:'σ',Sigma:'Σ',omega:'ω',Omega:'Ω',
+    rightarrow:'→',to:'→',longrightarrow:'→',leftarrow:'←',leftrightarrow:'↔',uparrow:'↑',downarrow:'↓',pm:'±',times:'×',cdot:'·',leq:'≤',geq:'≥',
+    approx:'≈',neq:'≠',infty:'∞',degree:'°',circ:'°',percent:'%'};
+  const cleanSci = s => {
+    let x = String(s ?? '');
+    for (let i = 0; i < 4; i++) x = x
+      .replace(/\^\{([^{}]*)\}/g, '$1').replace(/_\{([^{}]*)\}/g, '$1')
+      .replace(/\\(?:text|textbf|textit|mathrm|mathbf|mathit|mbox|operatorname|ce)\s*\{([^{}]*)\}/g, '$1')
+      .replace(/\\frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, '$1/$2')
+      .replace(/\\sqrt\s*\{([^{}]*)\}/g, '√($1)');
+    return x
+      .replace(/\\[()[\]]/g, ' ')
+      .replace(/\\(?:left|right|big|Big|bigg|Bigg)\b/g, '')
+      .replace(/\\[,;:! ]/g, ' ')
+      .replace(/\\([A-Za-z]+)/g, (m, n) => SYM[n] ?? n)
+      .replace(/\^\{([^{}]*)\}/g, '$1').replace(/_\{([^{}]*)\}/g, '$1')
+      .replace(/\^([A-Za-z0-9+\-])/g, '$1').replace(/_([A-Za-z0-9+\-])/g, '$1')
+      .replace(/\$/g, '').replace(/[{}]/g, '')
+      .replace(/\s+/g, ' ').trim();
+  };
 
-    const clearMarks = () => {
-      document.querySelectorAll('.w.hl').forEach(x => {
-        x.classList.remove('hl');
-        x.style.background = '';
-        x.style.borderRadius = '';
-      });
-      pickedWords = [];
-    };
+  /* ترتيب الكلمات المحددة بصرياً من اليسار إلى اليمين (سطراً بسطر) مهما كان اتجاه السحب */
+  const ordered = ws => {
+    const it = ws.map(e => { const r = e.getBoundingClientRect(); return { e, t: e.textContent.trim(), x: r.left, y: (r.top + r.bottom) / 2, h: r.height }; })
+      .filter(i => i.t).sort((a, b) => a.y - b.y);
+    const rows = [];
+    for (const i of it) {
+      const r = rows[rows.length - 1];
+      if (r && Math.abs(i.y - r.y) <= Math.max(i.h, r.h) * .5) { r.a.push(i); r.y = (r.y * (r.a.length - 1) + i.y) / r.a.length; r.h = Math.max(r.h, i.h); }
+      else rows.push({ a: [i], y: i.y, h: i.h });
+    }
+    return rows.flatMap(r => r.a.sort((a, b) => a.x - b.x));
+  };
 
-    btn.onclick = () => {
-      selMode = !selMode;
-      btn.classList.toggle('p', selMode);
-      btn.textContent = selMode ? '✅ وضع التحديد مفعّل (اسحب على الكلمات)' : '🖍️ تحديد جملة (سحب)';
-      $('#page').style.touchAction = selMode ? 'none' : '';
-      $('#page').style.userSelect = selMode ? 'none' : '';
-      clearMarks();
-      hideTip();
-      hideEx();
-      if (selMode) toast('مرّر إصبعك أو الماوس فوق الكلمات والأرقام لترجمة الجملة فوراً');
-    };
-
-    const markWord = (target) => {
-      const w = target?.closest?.('.w');
-      if (!w || !$('#page').contains(w) || pickedWords.includes(w)) return;
-      pickedWords.push(w);
-      w.classList.add('hl');
-      w.style.background = 'rgba(250, 204, 21, 0.45)';
-      w.style.borderRadius = '4px';
-    };
-
-    const finishSelection = async () => {
-      if (!dragging) return;
-      dragging = false;
-      if (pickedWords.length < 2) return clearMarks();
-
-      const sentence = pickedWords.map(w => w.textContent.trim()).join(' ').replace(/\s+([.,;:!?])/g, '$1');
-      const anchorWord = pickedWords[Math.floor(pickedWords.length / 2)];
-      picked = sentence;
-
-      $('#tip').style.maxWidth = 'min(440px, 92vw)';
-      showTip(anchorWord, { word: 'ترجمة الجملة المحددة', ar: 'جارٍ الترجمة…' });
-
-      const exBtn = $('#ex');
-      exBtn.style.display = 'block';
-      stick(exBtn, anchorWord.getBoundingClientRect(), false);
-
-      try {
-        let ar = '';
-        if (load(FLAG, false)) {
-          const tr = await getEngine();
-          ar = cleanMath(await tr(sentence));
-        } else if (navigator.onLine) {
-          ar = cleanMath((await ask('Translate this medical/scientific English sentence into clear Arabic. Keep chemical symbols and numbers as plain text (like Zn2+ or d-d), NEVER use LaTeX or $ signs. Return ONLY the Arabic translation:\n' + sentence)).trim());
-        } else {
-          ar = 'اضغط «تجهيز العمل أوفلاين» وأنت متصل مرة واحدة لتعمل الترجمة الفورية بدون نت';
-        }
-        showTip(anchorWord, { word: 'ترجمة الجملة المحددة', ar });
-      } catch (e) {
-        showTip(anchorWord, { word: 'ترجمة الجملة المحددة', ar: e.message || 'تعذرت الترجمة' });
+  const handle = async () => {
+    const s = getSelection();
+    if (!s || !s.rangeCount || s.isCollapsed) { last = ''; return; }
+    if (!pg.contains(s.anchorNode) || !pg.contains(s.focusNode)) return;
+    const r = s.getRangeAt(0);
+    const items = ordered([...pg.querySelectorAll('.w')].filter(w => r.intersectsNode(w)));
+    if (items.length < 2) return; /* كلمة واحدة = تتولاها lookup بالضغط */
+    const sentence = cleanSci(items.map(i => i.t).join(' ').replace(/\s+([.,;:!?)])/g, '$1'));
+    if (!/[A-Za-z]/.test(sentence) || sentence === last) return;
+    last = sentence; picked = sentence; cur = '';
+    const id = ++run, anchor = items[0].e, head = 'ترجمة الجملة';
+    const show = ar => { if (id === run && anchor.isConnected) { $('#tip').style.maxWidth = 'min(440px, 92vw)'; showTip(anchor, { word: head, en: sentence, ar }); } };
+    say(sentence);
+    show('جارٍ الترجمة…');
+    try {
+      let ar = '';
+      if (load(FLAG, false)) {
+        try { ar = await (await getEngine())(sentence); } catch (e) { if (!navigator.onLine) throw e; }
       }
-      setTimeout(clearMarks, 1200);
-    };
+      if (!ar && navigator.onLine) {
+        ar = await ask('Translate this medical/scientific English sentence into clear Arabic. Keep chemical symbols and numbers as plain text (like Zn2+ or d-d), NEVER use LaTeX or $ signs. Return ONLY the Arabic translation:\n' + sentence);
+      }
+      ar = cleanSci(ar);
+      show(ar || 'اضغط «تجهيز العمل أوفلاين» وأنت متصل مرة واحدة لتعمل الترجمة الفورية بدون نت');
+    } catch (e) {
+      show(e.message || 'تعذرت الترجمة');
+    }
+  };
 
-    const pg = $('#page');
-    pg.addEventListener('pointerdown', (e) => {
-      if (!selMode) return;
-      e.preventDefault();
-      e.stopPropagation();
-      clearMarks();
-      dragging = true;
-      markWord(e.target);
-    }, true);
-
-    pg.addEventListener('pointermove', (e) => {
-      if (!selMode || !dragging) return;
-      e.preventDefault();
-      const under = document.elementFromPoint(e.clientX, e.clientY);
-      markWord(under);
-    }, true);
-
-    addEventListener('pointerup', finishSelection);
-    addEventListener('pointercancel', finishSelection);
-
-    pg.addEventListener('click', (e) => {
-      if (selMode) { e.preventDefault(); e.stopPropagation(); }
-    }, true);
-  }
+  const later = ms => { clearTimeout(tm); tm = setTimeout(handle, ms); };
+  document.addEventListener('pointerdown', () => { down = true; clearTimeout(tm); });
+  document.addEventListener('pointerup', () => { down = false; later(80); });
+  document.addEventListener('pointercancel', () => { down = false; later(80); });
+  document.addEventListener('selectionchange', () => { if (!down) later(500); }); /* تحديد باللمس/لوحة المفاتيح */
 }
-
 
 window.verify();
 })();
